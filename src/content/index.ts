@@ -66,15 +66,17 @@ async function start(): Promise<void> {
   // The page shares these locks and could hold one for ever, so the wait has an end.
   const LOCK_WAIT_MS = 2000;
   let queue: Promise<void> = Promise.resolve();
-  const updateKey = <T,>(key: string, parse: (raw: unknown) => T, update: (value: T) => T, since: (value: T, at: number) => T = (value) => value): void => {
+  const updateKey = <T,>(key: string, parse: (raw: unknown) => T, update: (value: T, when: number) => T, since: (value: T, at: number) => T = (value) => value): void => {
     if (kv === null) return;
+    const when = Date.now(); // it happened now, however long the saving waits: cleared in between, it goes too
     const run = async (): Promise<void> => {
       const note = clearedKey(key);
       const saved = await kv.get([key, note]);
       const at = clearedAt(saved[note]);
       // a time still to come: the clock was ahead when Clear was pressed. Kept, it would eat the ads saved until then
       const ahead = at > Date.now();
-      const next = update(since(parse(saved[key]), ahead ? 0 : at));
+      const kept = since(parse(saved[key]), ahead ? 0 : at);
+      const next = !ahead && when <= at ? kept : update(kept, when);
       await kv.set({ [key]: next });
       // cleared while this was being written: what it was cleared of has just been put back
       const now = clearedAt((await kv.get([note]))[note]);
@@ -110,7 +112,7 @@ async function start(): Promise<void> {
   const privateWindow = api?.extension?.inIncognitoContext === true;
   const firefox = isFirefoxExtension(api?.runtime);
   const keeps = (): boolean => mayRecord(privateWindow, settings.countPrivate, firefox);
-  const bumpStats = (update: (s: Stats) => Stats): void => {
+  const bumpStats = (update: (s: Stats, now: number) => Stats): void => {
     if (keeps()) updateKey(KEYS.stats, parseStats, update, statsSince);
   };
   // the same ad, back after a "dodged", then played after all: the earlier dodge is taken back
@@ -121,7 +123,7 @@ async function start(): Promise<void> {
     const refreshed = record.reloads > 0 || ['cleared', 'gave-up', 'timed-out'].includes(record.outcome);
     const wait = refreshed && record.waitMs === undefined ? { waitMs: runner.getState().waitMs } : {};
     const v = api?.runtime?.getManifest?.().version;
-    updateKey(KEYS.history, parseHistory, (h) => recordEpisode(h, { ...record, ...wait, ...(v === undefined ? {} : { v }), at: Date.now() }), historySince);
+    updateKey(KEYS.history, parseHistory, (h, at) => recordEpisode(h, { ...record, ...wait, ...(v === undefined ? {} : { v }), at }), historySince);
   };
 
   /** For an ad that was only covered: why. */
@@ -225,14 +227,14 @@ async function start(): Promise<void> {
         case 'covered':
           // The ad ran its full length, silent and hidden. That is not a dodge: it gets its own
           // count and its own line in the history, and adds nothing to "ads dodged".
-          bumpStats((s) => undo(effect, recordCovered(recordTimedOut(s, effect.reloads, Date.now()), Date.now())));
+          bumpStats((s, now) => undo(effect, recordCovered(recordTimedOut(s, effect.reloads, now), now)));
           logAs('covered', effect);
           break;
         case 'cleared':
           // the time shown is until the video was back, not that plus the check after it
           overlay.cleared(effect.reloads, effect.backMs ?? effect.durationMs);
           // the same ad back after a "dodged" was counted then: only its refreshes are added now
-          bumpStats((s) => (effect.again ? recordTimedOut(s, effect.reloads, Date.now()) : recordCleared(s, effect, Date.now())));
+          bumpStats((s, now) => (effect.again ? recordTimedOut(s, effect.reloads, now) : recordCleared(s, effect, now)));
           addEpisode({
             kind: effect.kind,
             outcome: 'cleared',
@@ -248,12 +250,12 @@ async function start(): Promise<void> {
           break;
         case 'gave-up':
           overlay.gaveUp(effect.total);
-          bumpStats((s) => undo(effect, recordGaveUp(s, effect.reloads, Date.now())));
+          bumpStats((s, now) => undo(effect, recordGaveUp(s, effect.reloads, now)));
           logAs('gave-up', effect);
           break;
         case 'timed-out':
           overlay.hide();
-          bumpStats((s) => recordTimedOut(s, effect.reloads, Date.now()));
+          bumpStats((s, now) => recordTimedOut(s, effect.reloads, now));
           logAs('timed-out', effect);
           break;
         case 'let-it-play':
@@ -263,7 +265,7 @@ async function start(): Promise<void> {
             void kv?.set({ [KEYS.skipNext]: false }).catch(() => {});
           }
           // refreshes already spent on this ad still happened
-          bumpStats((s) => undo(effect, recordTimedOut(s, effect.reloads, Date.now())));
+          bumpStats((s, now) => undo(effect, recordTimedOut(s, effect.reloads, now)));
           addEpisode({
             kind: effect.kind,
             outcome: effect.skipped === true ? 'skipped' : effect.covered === true ? 'uncovered' : 'let-it-play',
@@ -278,7 +280,7 @@ async function start(): Promise<void> {
         case 'ad-ended':
         case 'left':
           // refreshes already spent on this ad still happened
-          bumpStats((s) => undo(effect, recordTimedOut(s, effect.reloads, Date.now())));
+          bumpStats((s, now) => undo(effect, recordTimedOut(s, effect.reloads, now)));
           logAs(effect.type, effect);
           break;
         case 'restore-audio':
@@ -303,18 +305,19 @@ async function start(): Promise<void> {
     } catch {}
   };
   try {
-    const last = JSON.parse(sessionStorage.getItem(TAB_KEY) ?? '{}') as Partial<typeof tab>;
+    // (none yet: a new tab, in front since it was opened. It may have lost the keyboard to the popup already)
+    const last = JSON.parse(sessionStorage.getItem(TAB_KEY) ?? JSON.stringify({ front: document.hidden ? 0 : Math.floor(performance.timeOrigin) })) as Partial<typeof tab>;
     pageBefore = Number(last.id) || 0;
     // (the page can write here too: only a time from the last day is taken)
     const { front = 0 } = last;
     if (Number.isInteger(front) && front <= loadedAt && front > loadedAt - 86_400_000) tab.front = front;
   } catch {}
-  const inFront = (): void => {
-    tab.front = Date.now();
-    keepTab(0);
+  /** Looked at on every check, not only as the window comes to the front: a click into the live chat tells the page nothing. */
+  const watchFront = (): void => {
+    if (document.hasFocus()) tab.front = Date.now();
   };
-  if (document.hasFocus()) inFront();
-  else keepTab(0);
+  watchFront();
+  keepTab(0);
   const forThisTab = ({ tab: to = 0 }: Command): boolean =>
     to !== 0 && (to === tab.id || (to === pageBefore && Date.now() - loadedAt <= COMMAND_MAX_AGE_MS));
 
@@ -359,8 +362,8 @@ async function start(): Promise<void> {
     } else if (key === KEYS.skipNext) {
       skipAt = value;
     } else if (key === KEYS.ping && value !== 0 && !document.hidden) {
-      void kv?.set({ [KEYS.ping]: 0 }).catch(() => {}); // the popup asks whether anybody is here
-      sayAgain(); // and what is going on
+      publishLive(true); // the popup asks what is going on here, even if that is nothing
+      void kv?.set({ [KEYS.ping]: 0 }).catch(() => {}); // and whether anybody is here
     } else if (key === KEYS.live) {
       saidLast = parseLive(value);
     } else if (key === KEYS.command) {
@@ -385,10 +388,10 @@ async function start(): Promise<void> {
   // Only the tab being looked at reports (a hidden tab must not overwrite what you are watching),
   // and only when something changes, plus a slow heartbeat while an episode runs.
   let lastLive: LiveStatus | null = null;
-  const publishLive = (): void => {
+  const publishLive = (asked = false): void => {
     if (kv === null || document.hidden || !keeps()) return;
-    const state = runner.getState();
-    const next = nextLive(lastLive, { phase: state.phase, reloads: state.reloads }, Date.now());
+    const { phase, reloads } = runner.getState();
+    const next = asked ? { phase, reloads, at: Date.now() } : nextLive(lastLive, { phase, reloads }, Date.now());
     if (next === null) return;
     // Never over the word of a tab that was in front later. That one may be between two pages, and the popup open over it.
     const mine: LiveStatus = { ...next, tab: tab.id, front: Math.min(tab.front, next.at) };
@@ -397,23 +400,19 @@ async function start(): Promise<void> {
     saidLast = mine;
     void kv.set({ [KEYS.live]: mine }).catch(() => {});
   };
-  const sayAgain = (): void => {
-    lastLive = null;
-    publishLive();
-  };
   /** Nobody is looking at this tab any more, or it goes elsewhere: the popup must not go on about its ad. */
   const sayNothing = (): void => {
     if (saidLast?.tab !== tab.id || saidLast.phase === 'idle') return;
     lastLive = { phase: 'idle', reloads: 0, at: Date.now() };
-    saidLast = { ...lastLive, tab: tab.id };
+    saidLast = { ...lastLive, tab: tab.id, front: tab.front };
     void kv?.set({ [KEYS.live]: saidLast }).catch(() => {});
   };
   let leaving = false; // on the way out a page is hidden as well
   for (const type of ['focus', 'visibilitychange']) {
     addEventListener(type, () => {
       if (!document.hidden) {
-        inFront();
-        sayAgain();
+        tab.front = Date.now();
+        if (runner.getState().phase !== 'idle') publishLive(true);
       } else if (!leaving) sayNothing();
     });
   }
@@ -433,6 +432,7 @@ async function start(): Promise<void> {
   let failing: number | null = null; // since when every check has gone wrong
   let letGo = false;
   const safeTick = (): void => {
+    watchFront();
     // Switched off, nothing below runs. An un-mute that was put off until the
     // page has a video must still happen, or the tab stays muted; this does nothing else.
     try {

@@ -33,6 +33,8 @@ export function popupView(
   here = true,
   /** The time of day a pressed "let the next ad play" runs out, as words. */
   skipUntil = '',
+  /** The popup was not opened over the window it speaks of. */
+  elsewhere = false,
 ): PopupView {
   const hiddenSkip = { visible: false, on: false, label: '' };
 
@@ -49,6 +51,8 @@ export function popupView(
   }
 
   if (isLive(live, now)) {
+    // (worded to be true whichever window answered)
+    const where = elsewhere ? " It's in one of your YouTube windows." : '';
     if (live.phase === 'letting-play') {
       return {
         kind: 'letting-play',
@@ -63,7 +67,7 @@ export function popupView(
     if (live.phase === 'covering') {
       return {
         kind: 'covering',
-        statusText: "There's an ad, muted and covered.",
+        statusText: `There's an ad, muted and covered.${where}`,
         dot: 'busy',
         primary: { label: 'Let this one play', action: 'let-this-play' },
         skipNext: hiddenSkip,
@@ -77,7 +81,7 @@ export function popupView(
     return {
       kind: 'dodging',
       statusText:
-        live.phase === 'dodging' ? `It's dodging an ad. ${capital(ordinal(done))} go.` : `That's ${refreshes(done)}. Is it gone?`,
+        live.phase === 'dodging' ? `It's dodging an ad. ${capital(ordinal(done))} go.${where}` : `That's ${refreshes(done)}. Is it gone?${where}`,
       dot: 'busy',
       // only while an ad is on screen; during the check there is nothing to let play
       primary: live.phase === 'dodging' ? { label: 'Let this one play', action: 'let-this-play' } : null,

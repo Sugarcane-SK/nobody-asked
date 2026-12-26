@@ -129,6 +129,52 @@ describe('page script: what you clear stays cleared', () => {
     await covered();
     expect(ats(chrome)).not.toContain(YESTERDAY);
   });
+  /** Every save waits its turn until let go, as when many tabs save at once. */
+  const queued = (): (() => void) => {
+    const turns: (() => void)[] = [];
+    let wait = true;
+    const request = async (_name: string, _options: unknown, save: () => Promise<void>): Promise<void> => {
+      if (wait) await new Promise<void>((r) => turns.push(r));
+      return save();
+    };
+    vi.stubGlobal('navigator', Object.assign(Object.create(navigator) as object, { locks: { request } }));
+    return () => { wait = false; turns.splice(0).forEach((r) => r()); };
+  };
+  const clearNow = (): Record<string, unknown> => ({ [KEYS.history]: [], [KEYS.stats]: null, [KEYS.historyCleared]: Date.now(), [KEYS.statsCleared]: Date.now() });
+  it('an ad that was over before Clear was pressed, and saved only after it, stays out as well', async () => {
+    const chrome = stubChrome({ [KEYS.settings]: COVER, [KEYS.history]: OLD_ADS, [KEYS.stats]: OLD_STATS });
+    const go = queued();
+    await covered();
+    await chrome.set(clearNow());
+    await vi.advanceTimersByTimeAsync(500);
+    go();
+    await vi.advanceTimersByTimeAsync(500);
+    expect(ats(chrome)).toEqual([]);
+    expect(chrome.data[KEYS.stats]).toMatchObject({ covered: 0, since: null });
+  });
+  it('...also where numbers have been counted since the reset', async () => {
+    const chrome = stubChrome({ [KEYS.settings]: COVER });
+    const go = queued();
+    await covered();
+    const since = Date.now() + 100;
+    await chrome.set({ [KEYS.stats]: { ...OLD_STATS, dodged: 0, covered: 1, since }, [KEYS.statsCleared]: Date.now() });
+    await vi.advanceTimersByTimeAsync(500);
+    go();
+    await vi.advanceTimersByTimeAsync(500);
+    expect(chrome.data[KEYS.stats]).toMatchObject({ covered: 1, since });
+  });
+  it('an ad saved late carries the time it was over', async () => {
+    const chrome = stubChrome({ [KEYS.settings]: COVER });
+    const go = queued();
+    await covered();
+    const over = Date.now();
+    await vi.advanceTimersByTimeAsync(1500);
+    go();
+    await vi.advanceTimersByTimeAsync(500);
+    expect(ats(chrome)).toHaveLength(1);
+    expect(ats(chrome)[0]).toBeLessThanOrEqual(over);
+    expect(chrome.data[KEYS.stats]).toMatchObject({ covered: 1, since: ats(chrome)[0] });
+  });
   it('stats reset while an ad is being counted', async () => {
     const chrome = stubChrome({ [KEYS.settings]: COVER, [KEYS.stats]: OLD_STATS });
     clearDuring(chrome, KEYS.stats, null);
@@ -201,7 +247,9 @@ describe('page script: "Let this one play" from the popup is for one tab', () =>
     expect(video.muted).toBe(true);
   });
   const nextPage = async (random: number) => {
-    takeDown();
+    const time = Date.now();
+    takeDown(); // (sets the pretend clock back as well)
+    vi.setSystemTime(time);
     vi.spyOn(Math, 'random').mockReturnValue(random);
     const video = buildPage(false);
     await loadContentScript();
@@ -236,6 +284,7 @@ describe('page script: "Let this one play" from the popup is for one tab', () =>
   });
   const other = (over: Record<string, unknown> = {}) => ({ phase: 'awaiting', reloads: 1, at: Date.now(), tab: 99, front: Date.now() + 5000, ...over });
   it('never writes over a window that was in front later: that one may be between two pages', async () => {
+    vi.spyOn(document, 'hasFocus').mockReturnValue(false);
     const { chrome } = await playing();
     const theirs = other();
     await chrome.set({ [KEYS.live]: theirs });
@@ -349,6 +398,76 @@ describe('page script: "Let this one play" from the popup is for one tab', () =>
     await chrome.set({ [KEYS.ping]: Date.now() });
     await vi.advanceTimersByTimeAsync(600);
     expect(chrome.data[KEYS.live]).toMatchObject({ phase: 'idle' });
+  });
+  const quiet = async (initial: Record<string, unknown> = {}) => {
+    const chrome = stubChrome({ [KEYS.settings]: COVER, ...initial });
+    buildPage(false);
+    await loadContentScript();
+    chrome.set.mockClear();
+    return chrome;
+  };
+  it('with no ad on, it says so when the popup asks, and only then', async () => {
+    const chrome = await quiet();
+    window.dispatchEvent(new Event('focus'));
+    await vi.advanceTimersByTimeAsync(6000);
+    expect(chrome.set).not.toHaveBeenCalled();
+    await chrome.set({ [KEYS.ping]: Date.now() });
+    await vi.advanceTimersByTimeAsync(10);
+    expect(chrome.data[KEYS.live]).toMatchObject({ phase: 'idle', tab: 1, front: expect.any(Number) as number });
+  });
+  it('...but not over a window in front of it with an ad on', async () => {
+    const theirs = other();
+    const chrome = await quiet({ [KEYS.live]: theirs });
+    await chrome.set({ [KEYS.ping]: Date.now() });
+    await vi.advanceTimersByTimeAsync(10);
+    expect(chrome.data[KEYS.live]).toEqual(theirs);
+  });
+  it('keeps count of being in front, also where nothing tells it so: a click into the live chat', async () => {
+    const focus = vi.spyOn(document, 'hasFocus').mockReturnValue(false);
+    const { chrome } = await playing();
+    await vi.advanceTimersByTimeAsync(20_000);
+    focus.mockReturnValue(true);
+    await vi.advanceTimersByTimeAsync(5000);
+    focus.mockReturnValue(false);
+    const left = Date.now();
+    await vi.advanceTimersByTimeAsync(8000);
+    const { front } = chrome.data[KEYS.live] as { front: number };
+    expect(front).toBeGreaterThan(left - 600);
+    expect(front).toBeLessThanOrEqual(left);
+  });
+  it('a new tab counts as in front from when it was opened, not from when it had loaded', async () => {
+    vi.spyOn(document, 'hasFocus').mockReturnValue(false);
+    const opened = Date.now() - 2500;
+    vi.spyOn(performance, 'timeOrigin', 'get').mockReturnValue(opened + 0.4);
+    const { chrome } = await playing();
+    expect(chrome.data[KEYS.live]).toMatchObject({ front: opened });
+  });
+  it('being in front is handed on to the page after a refresh, and the number only once', async () => {
+    const focus = vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+    const { chrome } = await playing();
+    await vi.advanceTimersByTimeAsync(5000);
+    focus.mockReturnValue(false);
+    const left = Date.now();
+    window.dispatchEvent(new Event('pagehide'));
+    await vi.advanceTimersByTimeAsync(1500);
+    await nextPage(0.5);
+    const { front } = chrome.data[KEYS.live] as { front: number };
+    expect(front).toBeGreaterThan(left - 600);
+    expect(front).toBeLessThanOrEqual(left);
+    expect(JSON.parse(sessionStorage.getItem('nobody-asked:tab') ?? '{}')).toMatchObject({ id: 0 }); // a copy of this tab gets none
+  });
+  it.each(['focus', 'visibilitychange'])('%s puts it in front at once', async (type) => {
+    vi.spyOn(document, 'hasFocus').mockReturnValue(false);
+    const { chrome } = await playing();
+    await vi.advanceTimersByTimeAsync(9000);
+    window.dispatchEvent(new Event(type));
+    expect(chrome.data[KEYS.live]).toMatchObject({ front: Date.now() });
+  });
+  it('says what is going on before it says that it is there', async () => {
+    const { chrome } = await playing();
+    chrome.set.mockClear();
+    await chrome.set({ [KEYS.ping]: Date.now() });
+    expect(chrome.set.mock.calls.slice(1).map(([items]) => Object.keys(items)[0])).toEqual([KEYS.live, KEYS.ping]);
   });
   it('asked whether anybody is there, it says again what it is doing', async () => {
     const { chrome } = await playing();

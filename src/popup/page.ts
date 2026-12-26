@@ -2,7 +2,7 @@
 // else to the options page. All the deciding is in core/popup-model.ts; this file only draws that
 // view and turns clicks into storage writes. Every string reaches the DOM as text.
 
-import { parseFlag, SKIP_MAX_AGE_MS, parseLive, pickLive, type LiveStatus } from '../core/live';
+import { parseFlag, SKIP_MAX_AGE_MS, isElsewhere, parseLive, pickAnswer, type LiveStatus } from '../core/live';
 import { decideMilestone, MILESTONE_KEY, milestoneLine, parseMilestone } from '../core/milestones';
 import { popupView, type PopupView } from '../core/popup-model';
 import { BUILT_IN_PACKS } from '../core/roasts';
@@ -45,7 +45,10 @@ export async function mountPopup(doc: Document, deps: PopupDeps): Promise<() => 
   showTheme(doc, settings.theme);
   let cleared: unknown = saved[KEYS.statsCleared];
   let stats: Stats = readStats(saved[KEYS.stats], cleared);
+  const openedAt = now();
   let live: LiveStatus | null = parseLive(saved[KEYS.live]);
+  // Said before the popup was opened: nothing to go by where it comes from some other window, or one that may be gone
+  if (live?.phase === 'idle' || isElsewhere(live, openedAt)) live = null;
   let skipAt: unknown = saved[KEYS.skipNext];
   let hasCustomPack = parseCustomPack(saved[KEYS.customPack]) !== null;
   let problem: string | null = null;
@@ -225,7 +228,7 @@ export async function mountPopup(doc: Document, deps: PopupDeps): Promise<() => 
   function render(): void {
     const skipOn = parseFlag(skipAt, now());
     const skipUntil = skipOn ? new Date(Number(skipAt) + SKIP_MAX_AGE_MS).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
-    const view = popupView(settings, stats, live, skipOn, now(), here !== false, skipUntil);
+    const view = popupView(settings, stats, live, skipOn, now(), here !== false, skipUntil, isElsewhere(live, openedAt));
     // Rebuilding replaces every control, which snaps an open dropdown shut. So only rebuild when
     // something the popup shows has changed (everything drawBody reads is listed here).
     const next = JSON.stringify([view, stats, settings, hasCustomPack, problem]);
@@ -257,10 +260,11 @@ export async function mountPopup(doc: Document, deps: PopupDeps): Promise<() => 
   render();
 
   // Is the page script running in the tab this popup opened over? It is asked through storage, like everything else here
-  // (looking at tabs would take more than the storage permission). Asked again until it answers: the tab may be loading.
+  // (looking at tabs would take more than the storage permission). Asked again until the page under the popup answers:
+  // it may be loading, and another window answering first is not the end of it.
   let waiting: ReturnType<typeof setTimeout> | undefined;
   const ask = (): void => {
-    if (here === true) return;
+    if (here === true && !isElsewhere(live, openedAt)) return;
     void (async () => deps.store.set({ [KEYS.ping]: now() }))().then(
       () => {
         clearTimeout(waiting);
@@ -282,7 +286,7 @@ export async function mountPopup(doc: Document, deps: PopupDeps): Promise<() => 
       stats = readStats(stats, cleared);
     }
     else if (key === KEYS.live) {
-      live = pickLive(live, parseLive(value), now());
+      live = pickAnswer(live, parseLive(value), now());
       here = true; // it reports, so it is there (a tab that was being refreshed could not answer)
     }
     else if (key === KEYS.skipNext) skipAt = value;

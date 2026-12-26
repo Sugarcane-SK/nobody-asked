@@ -61,13 +61,30 @@ export function nextLive(
 }
 
 /**
- * Two windows side by side can both have an ad on. The popup goes by the one that was in front last, the one it was
- * opened over, for as long as that one has something to say.
+ * Two windows side by side can both have an ad on. A tab never writes over the word of one that was in front later,
+ * for as long as that one has an ad to talk about.
  */
 export function pickLive(shown: LiveStatus | null, next: LiveStatus | null, now: number): LiveStatus | null {
   const other = isLive(shown, now) && next !== null && next.tab !== shown.tab;
   return other && (next.front ?? 0) < (shown.front ?? 0) ? shown : next;
 }
+
+/**
+ * The popup's own choice among the answers it gets. It stays with the YouTube window that was in front last, also when
+ * there is no ad in it: until 0.16.2 it then spoke for another window, and so did "let this one play".
+ */
+export function pickAnswer(shown: LiveStatus | null, next: LiveStatus | null, now: number): LiveStatus | null {
+  return shown?.phase === 'idle' && next !== null && next.tab !== shown.tab && (next.front ?? 0) < (shown.front ?? 0) ? shown : pickLive(shown, next, now);
+}
+
+/** The page under the popup was in front until the popup opened. This long before, at most: a popup takes a moment to start. */
+const OPENING_MS = 3000;
+/**
+ * Was the popup opened over something else than the page it speaks of? What that page last said may be older than the
+ * popup: if it was in front as it said so, there is no telling yet. (An older page script never says.)
+ */
+export const isElsewhere = (live: LiveStatus | null, openedAt: number): boolean =>
+  live?.front !== undefined && live.front < Math.min(live.at, openedAt) - OPENING_MS;
 
 // ---- commands from the popup ----
 

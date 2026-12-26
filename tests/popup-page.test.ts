@@ -123,9 +123,85 @@ describe('popup: an episode in progress', () => {
     expect(text('status')).toContain('Third go.');
     $('let-this-play').click();
     await vi.waitFor(() => expect(store.data[KEYS.command]).toMatchObject({ tab: 1 }));
+    // that one is done. The other goes on, and the popup is still open over the first (until 0.16.2 it changed over)
     await store.set({ [KEYS.live]: { phase: 'idle', reloads: 0, at: clock, tab: 1, front: 900 } });
     await store.set({ [KEYS.live]: live({ tab: 2, front: 500, reloads: 0 }) });
-    expect(text('status')).toContain('First go.');
+    expect(text('status')).toBe("It's on, with nothing to dodge.");
+    expect(maybe('let-this-play')).toBeNull();
+  });
+
+  it('opened over a video with no ad, it does not take on the ad of another window', async () => {
+    const { store } = await mount({ [KEYS.stats]: STATS, [KEYS.live]: live({ tab: 2, front: 500 }) });
+    expect(maybe('let-this-play')).toBeNull(); // not for a moment: nobody has answered yet
+    await store.set({ [KEYS.live]: { phase: 'idle', reloads: 0, at: clock, tab: 1, front: 900 } });
+    await store.set({ [KEYS.live]: live({ tab: 2, front: 500 }) });
+    expect(text('status')).toBe("It's on, with nothing to dodge.");
+    expect(maybe('let-this-play')).toBeNull();
+    await store.set({ [KEYS.live]: live({ tab: 1, front: 900 }) }); // an ad turns up there after all
+    $('let-this-play').click();
+    await vi.waitFor(() => expect(store.data[KEYS.command]).toMatchObject({ tab: 1 }));
+  });
+
+  it('what a window with no ad said before the popup was opened keeps nobody quiet', async () => {
+    const { store } = await mount({ [KEYS.stats]: STATS, [KEYS.live]: { phase: 'idle', reloads: 0, at: clock - 50, tab: 1, front: 900 } });
+    await store.set({ [KEYS.live]: live({ tab: 2, front: 500 }) });
+    expect(maybe('let-this-play')).not.toBeNull();
+  });
+
+  describe('says where the ad is when it was opened over something else', () => {
+    const WHERE = "It's in one of your YouTube windows.";
+    const AGO = 60_000;
+    it.each([
+      ['dodging', 'It\'s dodging an ad. Second go.'],
+      ['covering', "There's an ad, muted and covered."],
+      ['awaiting', "That's one refresh. Is it gone?"],
+    ])('%s', async (phase, words) => {
+      const { store } = await mount({ [KEYS.stats]: STATS });
+      await store.set({ [KEYS.live]: live({ tab: 2, front: clock - AGO, at: clock, phase }) });
+      expect(text('status')).toBe(`${words} ${WHERE}`);
+    });
+    it('not over the page itself, in front until the popup opened, and however long the popup stays open', async () => {
+      const { store } = await mount({ [KEYS.stats]: STATS });
+      const front = clock - 200;
+      await store.set({ [KEYS.live]: live({ tab: 2, front, at: clock }) });
+      expect(text('status')).not.toContain(WHERE);
+      clock += AGO;
+      await store.set({ [KEYS.live]: live({ tab: 2, front, at: clock }) });
+      expect(text('status')).toContain("It's dodging an ad.");
+      expect(text('status')).not.toContain(WHERE);
+    });
+    it('not either while the last word from that page is a few seconds old: no sentence that comes and goes', async () => {
+      await mount({ [KEYS.stats]: STATS, [KEYS.live]: live({ tab: 2, at: clock - 4500, front: clock - 4700 }) });
+      expect(text('status')).toContain("It's dodging an ad.");
+      expect(text('status')).not.toContain(WHERE);
+    });
+    it('left four seconds before is somewhere else', async () => {
+      const { store } = await mount({ [KEYS.stats]: STATS });
+      await store.set({ [KEYS.live]: live({ tab: 2, front: clock - 4000, at: clock }) });
+      expect(text('status')).toContain(WHERE);
+    });
+  });
+
+  it('a window that went without a word does not hold the popup for good', async () => {
+    const { store } = await mount({ [KEYS.stats]: STATS });
+    await store.set({ [KEYS.live]: live({ tab: 1, front: clock - 100, at: clock }) });
+    clock += 25_000;
+    await store.set({ [KEYS.live]: live({ tab: 2, front: 500, at: clock }) });
+    $('let-this-play').click();
+    await vi.waitFor(() => expect(store.data[KEYS.command]).toMatchObject({ tab: 2 }));
+  });
+
+  it('goes on asking until the page under it answers: that one may still be loading', async () => {
+    const { store } = await mount({ [KEYS.stats]: STATS });
+    const asked: unknown[] = [];
+    store.subscribe((key, value) => { if (key === KEYS.ping && value !== 0) asked.push(value); });
+    await store.set({ [KEYS.live]: { phase: 'idle', reloads: 0, at: clock, tab: 2, front: 500 } });
+    await vi.advanceTimersByTimeAsync(6500);
+    expect(asked.length).toBeGreaterThanOrEqual(3);
+    await store.set({ [KEYS.live]: { phase: 'idle', reloads: 0, at: clock, tab: 1, front: clock - 100 } });
+    asked.length = 0;
+    await vi.advanceTimersByTimeAsync(6500);
+    expect(asked).toEqual([]);
   });
 
   it('follows the page live, and fades back to ready when the page goes quiet', async () => {

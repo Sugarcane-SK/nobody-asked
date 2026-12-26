@@ -2,11 +2,21 @@
 
 The newest is at the top. Everything before 0.16.0 was private: one person used it, and it changed several times a day. It's here for anyone who enjoys watching a thing go wrong in small steps. The longer story is in [docs/story.md](docs/story.md).
 
+## 0.16.2, 27 December 2026
+
+The same reviewer looked at 0.16.1 and found two more. We've stopped being surprised.
+
+- **The popup talks about the YouTube window you were just in, ad or no ad.** If that one was playing a video and another window had an ad, the popup used to tell you about the other one, and "Let this one play" let that ad through. Now it says there's nothing to dodge.
+- **If you open the popup over some other site**, it says that the ad is in one of your YouTube windows. The same goes for a private window you haven't asked it to count: that one tells the popup nothing, on purpose.
+- **An ad it had finished with before you pressed Clear or Reset stays cleared**, even if the saving was slow.
+
+Tried in a real browser with pretend YouTube pages, with ads in five windows and none in the sixth. 0.16.1 got that wrong every time.
+
 ## 0.16.1, 26 December 2026
 
 Two mistakes, both found by a reviewer within hours of 0.16.0 going public. Fair play.
 
-- **"Let this one play" lets one ad play.** With several YouTube windows in view, one press in the popup used to let the ad through in all of them. Now it's the window you were just in, and no other, even if that page is busy refreshing.
+- **"Let this one play" lets one ad play.** With several YouTube windows in view, one press in the popup used to let the ad through in all of them. Now it's one window only, even if that page is busy refreshing. (If the one you were just in had no ad, it could still pick another. That's fixed in 0.16.2.)
 - **What you clear stays cleared.** If a YouTube tab was saving an ad at the very moment you pressed Clear or Reset, the old history or the old numbers could come back. They can't any more. An ad being saved at that exact moment may go with them.
 
 Both were tried in a real browser with up to 30 pretend YouTube tabs open. The version before failed the same test, which is how you know it's a test.
