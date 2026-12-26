@@ -326,7 +326,7 @@ describe('P3-06: reset and clear take the lock the page script uses', () => {
     $('reset-stats').click();
     await vi.waitFor(() => expect($('status').textContent).toContain('Your numbers are back to zero.'));
     // then the remembered milestone is cleared, also under its own lock, so the next round numbers are marked again
-    expect(events).toEqual(['lock nobody-asked:stats', 'set stats', 'unlock nobody-asked:stats', 'lock nobody-asked:milestone', 'set milestone', 'unlock nobody-asked:milestone']);
+    expect(events).toEqual(['lock nobody-asked:stats', 'set stats,statsCleared', 'unlock nobody-asked:stats', 'lock nobody-asked:milestone', 'set milestone', 'unlock nobody-asked:milestone']);
     expect(store.data[KEYS.stats]).toMatchObject({ dodged: 0 });
   });
 
@@ -337,7 +337,7 @@ describe('P3-06: reset and clear take the lock the page script uses', () => {
     spyOnWrites(store, events);
     $('clear-history').click();
     await vi.waitFor(() => expect($('status').textContent).toContain("The history's gone."));
-    expect(events).toEqual(['lock nobody-asked:history', 'set history', 'unlock nobody-asked:history']);
+    expect(events).toEqual(['lock nobody-asked:history', 'set history,historyCleared', 'unlock nobody-asked:history']);
     expect(store.data[KEYS.history]).toEqual([]);
   });
 
@@ -516,5 +516,26 @@ describe('P4-S2: the card carries the date of the day it is copied', () => {
     const { drawn } = await open();
     document.dispatchEvent(new Event('visibilitychange'));
     expect(shownOn(drawn)).toContain('15 DEC 2026');
+  });
+});
+
+describe('what was cleared is not shown, even where it is stored again', () => {
+  const OLD = Date.now() - 86_400_000;
+  const HISTORY = [{ at: OLD, kind: 'pre', outcome: 'cleared', reloads: 1, durationMs: 5000, adSeconds: 15, resumeDeltaSec: null }];
+  const STATS = { dodged: 7351, refreshes: 9000, secondsDodged: 100, longestFight: 5, gaveUp: 1, covered: 0, since: OLD };
+  const shown = (): [boolean, number] => [/7,?351/.test(document.body.textContent ?? ''), document.querySelectorAll('#history-list li').length];
+
+  it('on opening', async () => {
+    await mount({ [KEYS.stats]: STATS, [KEYS.history]: HISTORY });
+    expect(shown()).toEqual([true, 1]);
+    await mount({ [KEYS.stats]: STATS, [KEYS.history]: HISTORY, [KEYS.statsCleared]: OLD + 1000, [KEYS.historyCleared]: OLD + 1000 });
+    expect(shown()).toEqual([false, 0]);
+  });
+  it('and while it is open', async () => {
+    const { store } = await mount({ [KEYS.stats]: STATS, [KEYS.history]: HISTORY });
+    await store.set({ [KEYS.statsCleared]: OLD + 1000, [KEYS.historyCleared]: OLD + 1000 });
+    expect(shown()).toEqual([false, 0]);
+    await store.set({ [KEYS.stats]: STATS, [KEYS.history]: HISTORY }); // put back by a tab that was just saving
+    expect(shown()).toEqual([false, 0]);
   });
 });

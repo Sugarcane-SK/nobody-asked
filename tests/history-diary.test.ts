@@ -157,7 +157,9 @@ describe('on the page', () => {
     $('clear-history').click();
     await vi.waitFor(() => expect(document.body.textContent).toContain("The history's gone."));
     expect(items()).toHaveLength(0);
-    await store.set({ [KEYS.history]: many(35) });
+    // new ads: old ones would stay cleared (tests/cleared.test.ts)
+    const later = Date.now() + 1000;
+    await store.set({ [KEYS.history]: many(35).map((e, i) => ({ ...e, at: later + i })) });
     await vi.waitFor(() => expect(items().length).toBeGreaterThan(0));
     expect(items()).toHaveLength(10);
   });

@@ -3,10 +3,10 @@
 // dialogs, canvas, opening a tab) come in through PageDeps, so the whole page runs under jsdom in
 // tests. Every string reaches the DOM through textContent / value, never innerHTML.
 
+import { clearedKey, readHistory, readStats } from '../core/cleared';
 import {
   exportHistory,
   MAX_EPISODES,
-  parseHistory,
   summarize,
   summaryText,
   type EpisodeRecord,
@@ -24,7 +24,7 @@ import {
   type Settings,
   type Theme, WAIT_LENGTHS } from '../core/settings';
 import { MILESTONE_KEY } from '../core/milestones';
-import { EMPTY_STATS, parseStats, type Stats } from '../core/stats';
+import { EMPTY_STATS, type Stats } from '../core/stats';
 import { KEYS, type KeyValueStore } from '../core/storage';
 import { el } from '../ui/dom';
 import { showTheme } from '../ui/theme';
@@ -93,7 +93,7 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
   const root = doc.getElementById('app');
   if (root === null) throw new Error('options page: #app not found');
 
-  const stored = await deps.store.get([KEYS.settings, KEYS.customPack, KEYS.stats, KEYS.history, KEYS.jump]).catch(() => null);
+  const stored = await deps.store.get([KEYS.settings, KEYS.customPack, KEYS.stats, KEYS.history, KEYS.statsCleared, KEYS.historyCleared, KEYS.jump]).catch(() => null);
   if (stored === null) {
     root.textContent = "It can't read your settings. Refresh this page and it'll have another go.";
     return;
@@ -106,8 +106,9 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
    */
   const isUnreadable = (raw: unknown): boolean => raw !== undefined && raw !== null && parseCustomPack(raw) === null;
   let unreadablePack = isUnreadable(stored[KEYS.customPack]);
-  let stats: Stats = parseStats(stored[KEYS.stats]);
-  let history: EpisodeRecord[] = parseHistory(stored[KEYS.history]);
+  const cleared = { stats: stored[KEYS.statsCleared], history: stored[KEYS.historyCleared] };
+  let stats: Stats = readStats(stored[KEYS.stats], cleared.stats);
+  let history: EpisodeRecord[] = readHistory(stored[KEYS.history], cleared.history);
   let form: PackForm = cleanForm(packToForm(customPack ?? { ...DEFAULT_PACK, name: 'My pack' }));
   /**
    * The editor as it was last saved, or last filled from a saved or built-in pack. Anything
@@ -196,11 +197,10 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
    * Write stats or history under the lock the page script uses for the same key
    * (`nobody-asked:<key>`, src/content/index.ts). Without a lock manager, or if it refuses, the
    * write still happens. Note: locks belong to an origin, and the page script runs in YouTube's,
-   * so this only takes turns with other pages of the extension. A dodge being written at the very
- * moment of a reset can still bring the old totals back for one write; pressing Reset again clears it.
+   * so this only takes turns with other pages of the extension.
    */
-  const lockedSet = async (key: string, value: unknown): Promise<void> => {
-    const write = (): Promise<void> => deps.store.set({ [key]: value });
+  const lockedSet = async (key: string, value: unknown, more: Record<string, unknown> = {}): Promise<void> => {
+    const write = (): Promise<void> => deps.store.set({ [key]: value, ...more });
     const locks = doc.defaultView?.navigator?.locks;
     if (locks === undefined) return write();
     let ran = false;
@@ -214,6 +214,8 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
       await write();
     }
   };
+  /** Empty the stats or the history, with a note of when: an ad being saved right now must not bring them back (src/core/cleared.ts). */
+  const clear = (key: string, empty: unknown): Promise<void> => lockedSet(key, empty, { [clearedKey(key)]: Date.now() });
   const change = (patch: Partial<Settings>): void => {
     const before = settings;
     settings = { ...settings, ...patch };
@@ -693,7 +695,7 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
         el(doc, 'p', { class: 'help', id: 'time-hint' }, 'The "+" means at least. It can only time the first ad of each dodge.'),
         button('reset-stats', 'Reset stats', async () => {
           if (!deps.confirm("Set all your numbers back to zero? You can't get them back.")) return;
-          await lockedSet(KEYS.stats, EMPTY_STATS);
+          await clear(KEYS.stats, EMPTY_STATS);
           await lockedSet(MILESTONE_KEY, 0); // so the next round numbers are marked again
           stats = EMPTY_STATS;
           renderStats();
@@ -1153,7 +1155,7 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
       actionRow('Copy summary', 'A few lines to paste anywhere.', button('copy-summary', 'Copy', () => copyOut(summaryText(summarize(history), deps.version), "The summary's copied.")), 'Copy summary'),
       actionRow('Clear history', "You can't get it back. Your stats stay as they are.", button('clear-history', 'Clear', async () => {
         if (!deps.confirm("Clear the whole history? You can't get it back. Your stats stay as they are.")) return;
-        await lockedSet(KEYS.history, []);
+        await clear(KEYS.history, []);
         history = [];
         historyShown = HISTORY_FIRST;
         renderHistory();
@@ -1338,10 +1340,18 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
   // current, so its next save never writes an out-of-date object over someone else's change.
   deps.store.subscribe((key, value) => {
     if (key === KEYS.stats) {
-      stats = parseStats(value);
+      stats = readStats(value, cleared.stats);
       renderStats();
     } else if (key === KEYS.history) {
-      history = parseHistory(value);
+      history = readHistory(value, cleared.history);
+      renderHistory();
+    } else if (key === KEYS.statsCleared) {
+      cleared.stats = value;
+      stats = readStats(stats, value);
+      renderStats();
+    } else if (key === KEYS.historyCleared) {
+      cleared.history = value;
+      history = readHistory(history, value);
       renderHistory();
     } else if (key === KEYS.settings) {
       if (isOwnEcho(value)) return;

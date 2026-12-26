@@ -7,7 +7,7 @@
 
 import { badgeFor } from './core/badge';
 import { parseSettings } from './core/settings';
-import { parseStats } from './core/stats';
+import { readStats } from './core/cleared';
 import { chromeLocalStore, KEYS } from './core/storage';
 
 const kv = chromeLocalStore();
@@ -15,8 +15,8 @@ const kv = chromeLocalStore();
 async function refreshBadge(): Promise<void> {
   if (kv === null) return;
   try {
-    const saved = await kv.get([KEYS.settings, KEYS.stats]);
-    const badge = badgeFor(parseSettings(saved[KEYS.settings]), parseStats(saved[KEYS.stats]));
+    const saved = await kv.get([KEYS.settings, KEYS.stats, KEYS.statsCleared]);
+    const badge = badgeFor(parseSettings(saved[KEYS.settings]), readStats(saved[KEYS.stats], saved[KEYS.statsCleared]));
     await chrome.action.setBadgeText({ text: badge.text });
     await chrome.action.setBadgeBackgroundColor({ color: badge.color });
   } catch {

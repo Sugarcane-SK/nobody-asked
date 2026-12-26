@@ -2,6 +2,15 @@
 
 The newest is at the top. Everything before 0.16.0 was private: one person used it, and it changed several times a day. It's here for anyone who enjoys watching a thing go wrong in small steps. The longer story is in [docs/story.md](docs/story.md).
 
+## 0.16.1, 26 December 2026
+
+Two mistakes, both found by a reviewer within hours of 0.16.0 going public. Fair play.
+
+- **"Let this one play" lets one ad play.** With several YouTube windows in view, one press in the popup used to let the ad through in all of them. Now it's the window you were just in, and no other, even if that page is busy refreshing.
+- **What you clear stays cleared.** If a YouTube tab was saving an ad at the very moment you pressed Clear or Reset, the old history or the old numbers could come back. They can't any more. An ad being saved at that exact moment may go with them.
+
+Both were tried in a real browser with up to 30 pretend YouTube tabs open. The version before failed the same test, which is how you know it's a test.
+
 ## 0.16.0, 26 December 2026
 
 **The first public version.**

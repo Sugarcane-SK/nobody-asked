@@ -11,8 +11,9 @@ import {
   parseSettings,
   resolvePack,
   type Settings } from '../core/settings';
+import { clearedAt, clearedKey, historySince, statsSince } from '../core/cleared';
 import { parseHistory, recordEpisode, type EpisodeRecord } from '../core/history';
-import { isCommandFresh, nextLive, parseCommand, parseFlag, type LiveStatus } from '../core/live';
+import { COMMAND_MAX_AGE_MS, isCommandFresh, nextLive, parseCommand, parseFlag, parseLive, pickLive, type Command, type LiveStatus } from '../core/live';
 import { parseStats, recordCleared, recordCovered, recordGaveUp, recordTimedOut, type Stats, recordUndodged } from '../core/stats';
 import { chromeLocalStore, KEYS } from '../core/storage';
 import { getVideoId } from '../core/video-url';
@@ -22,6 +23,7 @@ import { createOverlay, HOST_ID } from './overlay';
 import { playDodgeSound } from './sound';
 
 const STORAGE_KEY = 'nobody-asked:run:v1';
+const TAB_KEY = 'nobody-asked:tab';
 /**
  * Which jokes this tab showed, as numbers. YouTube can read it, so never more than that: only the last one where the
  * extension keeps the list (in case the page goes before the list is saved), all of this tab's where it does not.
@@ -39,13 +41,15 @@ async function start(): Promise<void> {
   /** The popup's one-shot "let the next ad play". The engine consumes it; see the let-it-play effect. */
   let skipAt: unknown = false;
   let pendingCommand: unknown;
+  let saidLast: LiveStatus | null = null; // what the popup was last told, by whichever tab
   /** What the extension remembers of every window it counts, and what this tab showed itself. */
   let seen: number[] = [];
   let own: number[] = [];
   if (kv !== null) {
     try {
-      const saved = await kv.get([KEYS.settings, KEYS.customPack, KEYS.skipNext, KEYS.command, KEYS.seen]);
+      const saved = await kv.get([KEYS.settings, KEYS.customPack, KEYS.skipNext, KEYS.command, KEYS.live, KEYS.seen]);
       pendingCommand = saved[KEYS.command];
+      saidLast = parseLive(saved[KEYS.live]);
       settings = parseSettings(saved[KEYS.settings]);
       customPack = parseCustomPack(saved[KEYS.customPack]);
       skipAt = saved[KEYS.skipNext];
@@ -62,11 +66,20 @@ async function start(): Promise<void> {
   // The page shares these locks and could hold one for ever, so the wait has an end.
   const LOCK_WAIT_MS = 2000;
   let queue: Promise<void> = Promise.resolve();
-  const updateKey = <T,>(key: string, parse: (raw: unknown) => T, update: (value: T) => T): void => {
+  const updateKey = <T,>(key: string, parse: (raw: unknown) => T, update: (value: T) => T, since: (value: T, at: number) => T = (value) => value): void => {
     if (kv === null) return;
     const run = async (): Promise<void> => {
-      const current = parse((await kv.get([key]))[key]);
-      await kv.set({ [key]: update(current) });
+      const note = clearedKey(key);
+      const saved = await kv.get([key, note]);
+      const at = clearedAt(saved[note]);
+      // a time still to come: the clock was ahead when Clear was pressed. Kept, it would eat the ads saved until then
+      const ahead = at > Date.now();
+      const next = update(since(parse(saved[key]), ahead ? 0 : at));
+      await kv.set({ [key]: next });
+      // cleared while this was being written: what it was cleared of has just been put back
+      const now = clearedAt((await kv.get([note]))[note]);
+      if (now !== at) await kv.set({ [key]: since(next, now) });
+      else if (ahead) await kv.set({ [note]: 0 });
     };
     queue = queue
       .then(async () => {
@@ -98,7 +111,7 @@ async function start(): Promise<void> {
   const firefox = isFirefoxExtension(api?.runtime);
   const keeps = (): boolean => mayRecord(privateWindow, settings.countPrivate, firefox);
   const bumpStats = (update: (s: Stats) => Stats): void => {
-    if (keeps()) updateKey(KEYS.stats, parseStats, update);
+    if (keeps()) updateKey(KEYS.stats, parseStats, update, statsSince);
   };
   // the same ad, back after a "dodged", then played after all: the earlier dodge is taken back
   const undo = (effect: { again?: boolean; adSeconds: number | null }, s: Stats): Stats => (effect.again ? recordUndodged(s, effect.adSeconds) : s);
@@ -108,7 +121,7 @@ async function start(): Promise<void> {
     const refreshed = record.reloads > 0 || ['cleared', 'gave-up', 'timed-out'].includes(record.outcome);
     const wait = refreshed && record.waitMs === undefined ? { waitMs: runner.getState().waitMs } : {};
     const v = api?.runtime?.getManifest?.().version;
-    updateKey(KEYS.history, parseHistory, (h) => recordEpisode(h, { ...record, ...wait, ...(v === undefined ? {} : { v }), at: Date.now() }));
+    updateKey(KEYS.history, parseHistory, (h) => recordEpisode(h, { ...record, ...wait, ...(v === undefined ? {} : { v }), at: Date.now() }), historySince);
   };
 
   /** For an ad that was only covered: why. */
@@ -278,11 +291,37 @@ async function start(): Promise<void> {
     },
   });
 
+  // This page's own number, new each time, so that no two pages ever answer to one. It is handed on only as the page
+  // goes away: whoever duplicates a tab copies its note too, while it is still open. The next page then still takes a
+  // press meant for the one before the refresh, for as long as a press is fresh. When the tab was last in front stays.
+  const tab = { id: 1 + Math.floor(Math.random() * 1e12), front: 0 };
+  const loadedAt = Date.now();
+  let pageBefore = 0;
+  const keepTab = (id: number): void => {
+    try {
+      sessionStorage.setItem(TAB_KEY, JSON.stringify({ id, front: tab.front }));
+    } catch {}
+  };
+  try {
+    const last = JSON.parse(sessionStorage.getItem(TAB_KEY) ?? '{}') as Partial<typeof tab>;
+    pageBefore = Number(last.id) || 0;
+    // (the page can write here too: only a time from the last day is taken)
+    const { front = 0 } = last;
+    if (Number.isInteger(front) && front <= loadedAt && front > loadedAt - 86_400_000) tab.front = front;
+  } catch {}
+  const inFront = (): void => {
+    tab.front = Date.now();
+    keepTab(0);
+  };
+  if (document.hasFocus()) inFront();
+  else keepTab(0);
+  const forThisTab = ({ tab: to = 0 }: Command): boolean =>
+    to !== 0 && (to === tab.id || (to === pageBefore && Date.now() - loadedAt <= COMMAND_MAX_AGE_MS));
 
   // "let this one play" clicked while this page was still loading: there was nobody to hear it then
   const missed = parseCommand(pendingCommand);
   const before = runner.getState();
-  if (!document.hidden && isCommandFresh(missed, Date.now()) && before.phase !== 'idle' && missed.at >= before.episodeStart) {
+  if (!document.hidden && isCommandFresh(missed, Date.now()) && forThisTab(missed) && before.phase !== 'idle' && missed.at >= before.episodeStart) {
     runner.letItPlay();
   }
 
@@ -321,12 +360,15 @@ async function start(): Promise<void> {
       skipAt = value;
     } else if (key === KEYS.ping && value !== 0 && !document.hidden) {
       void kv?.set({ [KEYS.ping]: 0 }).catch(() => {}); // the popup asks whether anybody is here
+      sayAgain(); // and what is going on
+    } else if (key === KEYS.live) {
+      saidLast = parseLive(value);
     } else if (key === KEYS.command) {
       // "let this one play" from the popup. Only a tab with an episode in progress reacts
       // (the others have nothing to let play), and only while the command is fresh. A hidden tab
-      // never does: the popup is talking about the tab you are looking at.
+      // never does: the popup is talking about the tab you are looking at. Nor does another window's.
       const command = parseCommand(value);
-      if (!document.hidden && isCommandFresh(command, Date.now()) && runner.getState().phase !== 'idle') {
+      if (!document.hidden && isCommandFresh(command, Date.now()) && forThisTab(command) && runner.getState().phase !== 'idle') {
         runner.letItPlay();
         overlay.hide();
       }
@@ -348,9 +390,39 @@ async function start(): Promise<void> {
     const state = runner.getState();
     const next = nextLive(lastLive, { phase: state.phase, reloads: state.reloads }, Date.now());
     if (next === null) return;
+    // Never over the word of a tab that was in front later. That one may be between two pages, and the popup open over it.
+    const mine: LiveStatus = { ...next, tab: tab.id, front: Math.min(tab.front, next.at) };
+    if (pickLive(saidLast, mine, next.at) !== mine) return;
     lastLive = next;
-    void kv.set({ [KEYS.live]: next }).catch(() => {});
+    saidLast = mine;
+    void kv.set({ [KEYS.live]: mine }).catch(() => {});
   };
+  const sayAgain = (): void => {
+    lastLive = null;
+    publishLive();
+  };
+  /** Nobody is looking at this tab any more, or it goes elsewhere: the popup must not go on about its ad. */
+  const sayNothing = (): void => {
+    if (saidLast?.tab !== tab.id || saidLast.phase === 'idle') return;
+    lastLive = { phase: 'idle', reloads: 0, at: Date.now() };
+    saidLast = { ...lastLive, tab: tab.id };
+    void kv?.set({ [KEYS.live]: saidLast }).catch(() => {});
+  };
+  let leaving = false; // on the way out a page is hidden as well
+  for (const type of ['focus', 'visibilitychange']) {
+    addEventListener(type, () => {
+      if (!document.hidden) {
+        inFront();
+        sayAgain();
+      } else if (!leaving) sayNothing();
+    });
+  }
+  addEventListener('pageshow', () => (leaving = false));
+  addEventListener('pagehide', () => {
+    leaving = true;
+    keepTab(tab.id);
+    if (runner.getState().phase !== 'awaiting') sayNothing(); // our own refresh: the next page carries on
+  });
 
   // Chrome leaves this script running in open tabs after the extension is updated, reloaded or removed,
   // where the popup can no longer reach it, and does not start the new one there. It carries on until the

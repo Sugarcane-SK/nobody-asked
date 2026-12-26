@@ -2,12 +2,13 @@
 // else to the options page. All the deciding is in core/popup-model.ts; this file only draws that
 // view and turns clicks into storage writes. Every string reaches the DOM as text.
 
-import { parseFlag, SKIP_MAX_AGE_MS, parseLive, type LiveStatus } from '../core/live';
+import { parseFlag, SKIP_MAX_AGE_MS, parseLive, pickLive, type LiveStatus } from '../core/live';
 import { decideMilestone, MILESTONE_KEY, milestoneLine, parseMilestone } from '../core/milestones';
 import { popupView, type PopupView } from '../core/popup-model';
 import { BUILT_IN_PACKS } from '../core/roasts';
 import { parseCustomPack, parseSettings, type PackChoice, type Settings } from '../core/settings';
-import { parseStats, type Stats } from '../core/stats';
+import { readStats } from '../core/cleared';
+import type { Stats } from '../core/stats';
 import { KEYS, type KeyValueStore } from '../core/storage';
 import { el } from '../ui/dom';
 import { showTheme } from '../ui/theme';
@@ -35,14 +36,15 @@ export async function mountPopup(doc: Document, deps: PopupDeps): Promise<() => 
   if (root === null) throw new Error('popup: #app not found');
   const now = deps.now ?? Date.now;
 
-  const saved = await deps.store.get([KEYS.settings, KEYS.stats, KEYS.live, KEYS.skipNext, KEYS.customPack, MILESTONE_KEY]).catch(() => null);
+  const saved = await deps.store.get([KEYS.settings, KEYS.stats, KEYS.live, KEYS.skipNext, KEYS.customPack, KEYS.statsCleared, MILESTONE_KEY]).catch(() => null);
   if (saved === null) {
     root.textContent = "It can't read your settings. Close this and open it again.";
     return () => {};
   }
   let settings: Settings = parseSettings(saved[KEYS.settings]);
   showTheme(doc, settings.theme);
-  let stats: Stats = parseStats(saved[KEYS.stats]);
+  let cleared: unknown = saved[KEYS.statsCleared];
+  let stats: Stats = readStats(saved[KEYS.stats], cleared);
   let live: LiveStatus | null = parseLive(saved[KEYS.live]);
   let skipAt: unknown = saved[KEYS.skipNext];
   let hasCustomPack = parseCustomPack(saved[KEYS.customPack]) !== null;
@@ -168,7 +170,7 @@ export async function mountPopup(doc: Document, deps: PopupDeps): Promise<() => 
       const b = el(doc, 'button', { id: action === 'turn-on' ? 'turn-on' : 'let-this-play', type: 'button', class: 'btn primary block' }, view.primary.label);
       b.addEventListener('click', () => {
         if (action === 'turn-on') setEnabled(true);
-        else void write({ [KEYS.command]: { kind: 'let-it-play', at: now() } });
+        else void write({ [KEYS.command]: { kind: 'let-it-play', at: now(), ...(live?.tab === undefined ? {} : { tab: live.tab }) } });
       });
       actions.append(b);
     } else if (view.skipNext.visible) {
@@ -274,9 +276,13 @@ export async function mountPopup(doc: Document, deps: PopupDeps): Promise<() => 
       settings = parseSettings(value);
       showTheme(doc, settings.theme);
     }
-    else if (key === KEYS.stats) stats = parseStats(value);
+    else if (key === KEYS.stats) stats = readStats(value, cleared);
+    else if (key === KEYS.statsCleared) {
+      cleared = value;
+      stats = readStats(stats, cleared);
+    }
     else if (key === KEYS.live) {
-      live = parseLive(value);
+      live = pickLive(live, parseLive(value), now());
       here = true; // it reports, so it is there (a tab that was being refreshed could not answer)
     }
     else if (key === KEYS.skipNext) skipAt = value;

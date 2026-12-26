@@ -68,6 +68,12 @@ describe('background worker: badge', () => {
     await vi.waitFor(() => expect(c.setBadgeText).toHaveBeenCalledWith({ text: '12' }));
   });
 
+  it('leaves out what was reset since, even where it is stored again', async () => {
+    const c = stubChrome({ [KEYS.stats]: { dodged: 12, refreshes: 20, secondsDodged: 0, longestFight: 3, gaveUp: 0, since: 1000 }, [KEYS.statsCleared]: 2000 });
+    await loadWorker();
+    await vi.waitFor(() => expect(c.setBadgeText).toHaveBeenCalledWith({ text: 'ON' }));
+  });
+
   it('says OFF when switched off', async () => {
     const c = stubChrome({ [KEYS.settings]: { enabled: false, packChoice: 'mild', sound: false } });
     await loadWorker();

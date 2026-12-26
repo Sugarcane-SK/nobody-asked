@@ -22,8 +22,8 @@ The short version: one part decides, one part acts, and only one file knows what
 
 There are two main stores. [Privacy](privacy.md) has the full list of what's kept.
 
-- **Tab `sessionStorage`:** the engine's working state (video id included) and the mute note.
-- **Extension storage:** settings, stats, history and popup flags. The history records built in `index.ts` carry no id, title or link.
+- **Tab `sessionStorage`:** the engine's working state (video id included), the mute note, and when the tab was last in front.
+- **Extension storage:** settings, stats, history, when those two were last cleared, and popup flags. The history records built in `index.ts` carry no id, title or link.
 
 The manifest asks for `storage` only and runs on `https://www.youtube.com/*`.
 

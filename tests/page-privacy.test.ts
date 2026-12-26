@@ -199,7 +199,7 @@ describe('privacy: nothing about the video or the viewer reaches extension stora
 
     ad(true); // and the one after that is let through from the popup
     await vi.advanceTimersByTimeAsync(300);
-    await chrome.set({ [KEYS.command]: { kind: 'let-it-play', at: Date.now() } });
+    await chrome.set({ [KEYS.command]: { kind: 'let-it-play', at: Date.now(), tab: (chrome.data[KEYS.live] as { tab?: number } | undefined)?.tab } });
     await vi.advanceTimersByTimeAsync(600);
     ad(false);
     await vi.advanceTimersByTimeAsync(600);

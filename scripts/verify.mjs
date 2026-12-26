@@ -36,9 +36,11 @@ import { firefoxManifest } from './firefox-manifest.mjs';
  * Raised to 113,000 on 2026-12-26 (0.16.0): sentences and jokes that no longer sound like a bot, and numbers in words (tests/no-bots.test.ts). About 0.75 KB.
  * Raised to 113,500 on 2026-12-26 (0.16.0): the last review before the release. An ad the browser won't start, storage that fills up, a cover left
  * behind by an update, and a lock that is never let go. About 0.6 KB.
+ * Raised to 117,500 on 2026-12-26 (0.16.1): what you clear stays cleared, and "Let this one play" reaches one tab, however many are open
+ *. About 4 KB, a good part of it comments on why.
  * It is still left unminified so it can be read. Raise it again only with a reason written here.
  */
-const CONTENT_BUDGET_BYTES = 113_500;
+const CONTENT_BUDGET_BYTES = 117_500;
 const BUNDLES = ['content', 'options', 'welcome', 'popup', 'background', 'theme'];
 
 const run = (args) => spawnSync(process.execPath, args, { stdio: 'inherit' }).status === 0;

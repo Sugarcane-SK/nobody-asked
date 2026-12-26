@@ -155,7 +155,7 @@ describe('what the page script does with what its parts tell it', () => {
     expect(chrome.data[KEYS.stats]).toMatchObject({ dodged: 1 });
     ad(true); // the same ad, back
     await vi.advanceTimersByTimeAsync(300);
-    await chrome.set({ [KEYS.command]: { kind: 'let-it-play', at: Date.now() } });
+    await chrome.set({ [KEYS.command]: { kind: 'let-it-play', at: Date.now(), tab: (chrome.data[KEYS.live] as { tab?: number } | undefined)?.tab } });
     await vi.advanceTimersByTimeAsync(600);
     const rows = chrome.data[KEYS.history] as { outcome: string; again?: boolean }[];
     expect(rows.map((r) => [r.outcome, r.again === true])).toEqual([['cleared', false], ['let-it-play', true]]);

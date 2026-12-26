@@ -16,6 +16,9 @@ export const KEYS = {
   ping: 'ping',
   /** Which jokes were shown lately, as numbers, so none comes back before the others of its group. */
   seen: 'seen',
+  /** When the history was last cleared, and the stats last reset: src/core/cleared.ts. */
+  historyCleared: 'historyCleared',
+  statsCleared: 'statsCleared',
   /** Which settings section the popup asked to be shown. */
   jump: 'jump',
 } as const;

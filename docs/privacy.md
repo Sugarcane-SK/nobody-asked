@@ -14,14 +14,15 @@ These are kept in your browser's own store for this extension:
 - **Your numbers.** Ads dodged, ads covered, refreshes, ad time not watched, the longest run, how often it gave up, when it began counting, and the last round number (50 ads, say) the popup made a remark about.
 - **A log of your last 100 ads.** When each one came, whether it was before, during or after the video, what happened to it and why, how many refreshes it took, the seconds involved, whether it was the same ad coming back, and which version met it.
 - **Which jokes you've seen lately**, as numbers, so that none comes back too soon.
-- **Short notes between the popup and the page**, such as "an ad is being dodged now".
+- **Short notes between the popup and the page**, such as "an ad is being dodged now". Each one carries a number the page made up for itself and when you last had it in front, so that a press in the popup reaches that page and no other.
+- **When you last cleared the history or reset your numbers**, so that nothing older can come back.
 - **A second copy of your light or dark choice**, so that a page doesn't flash white before it turns dark.
 
 It does **not** keep video titles, links, searches or anything about your account.
 
 ## What stays in the open tab
 
-While a YouTube tab is open, that tab holds a small note of its own. It has the video's id, your place in it, how the refreshing is going, whether the extension muted it, and a number for the last joke. In a private window it has a number for each joke shown in that tab. While the page refreshes, it also notes for a moment whether the video was on loop.
+While a YouTube tab is open, that tab holds a small note of its own. It has the video's id, your place in it, how the refreshing is going, whether the extension muted it, and a number for the last joke. It also has when you last had that tab in front, and, for a moment during a refresh, the number the page made up for itself. In a private window it has a number for each joke shown in that tab. While the page refreshes, it also notes for a moment whether the video was on loop.
 
 That's how you get your place back. YouTube's own page can read that note, and the joke on the screen.
 

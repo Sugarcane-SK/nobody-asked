@@ -47,7 +47,7 @@ For one person, so far. These are real ads in an ordinary Chrome, from 20 to 26 
 
 It spares you the ad, not the wait. Three times it took longer than the ad would have.
 
-**This version, 0.16.0, has met three real ads so far.** All three played before a video, and all three went after two refreshes. We were still making small fixes that evening, so your download is a little newer than what they met. [All the numbers](docs/measurements.md) are here, along with what we haven't measured.
+**This version, 0.16.1, hasn't met a real ad yet.** The one before it, 0.16.0, met three. All three played before a video, and all three went after two refreshes. 0.16.1 fixes two mistakes and refreshes exactly as before. [All the numbers](docs/measurements.md) are here, along with what we haven't measured.
 
 ## It tries not to be a nuisance
 

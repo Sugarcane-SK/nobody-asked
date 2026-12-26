@@ -14,6 +14,10 @@ export interface LiveStatus {
   reloads: number;
   /** Wall-clock time (ms) of the last update. */
   at: number;
+  /** Which tab says so: a number it made up, so that "let this one play" reaches that one and no other. */
+  tab?: number;
+  /** When that tab was last in front (ms). Of two in view, the popup is about the later one. */
+  front?: number;
 }
 
 /** A status older than this is treated as gone (a closed tab never says goodbye). */
@@ -31,7 +35,7 @@ export function parseLive(raw: unknown): LiveStatus | null {
   if (typeof o['phase'] !== 'string' || !PHASES.includes(o['phase'])) return null;
   if (!isNum(o['reloads']) || o['reloads'] < 0 || o['reloads'] > 1000) return null;
   if (!isNum(o['at']) || o['at'] <= 0) return null;
-  return { phase: o['phase'] as Phase, reloads: Math.floor(o['reloads']), at: o['at'] };
+  return { phase: o['phase'] as Phase, reloads: Math.floor(o['reloads']), at: o['at'], ...(isNum(o['tab']) ? { tab: o['tab'] } : {}), ...(isNum(o['front']) ? { front: o['front'] } : {}) };
 }
 
 /** Is an episode genuinely in progress right now, as far as we can tell? */
@@ -56,12 +60,23 @@ export function nextLive(
   return { phase: state.phase, reloads: state.reloads, at: now };
 }
 
+/**
+ * Two windows side by side can both have an ad on. The popup goes by the one that was in front last, the one it was
+ * opened over, for as long as that one has something to say.
+ */
+export function pickLive(shown: LiveStatus | null, next: LiveStatus | null, now: number): LiveStatus | null {
+  const other = isLive(shown, now) && next !== null && next.tab !== shown.tab;
+  return other && (next.front ?? 0) < (shown.front ?? 0) ? shown : next;
+}
+
 // ---- commands from the popup ----
 
 export interface Command {
   kind: 'let-it-play';
   /** When it was issued (ms). Old commands are ignored. */
   at: number;
+  /** The tab it is for (see LiveStatus). */
+  tab?: number;
 }
 
 export const COMMAND_MAX_AGE_MS = 10_000;
@@ -70,7 +85,7 @@ export function parseCommand(raw: unknown): Command | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const o = raw as Record<string, unknown>;
   if (o['kind'] !== 'let-it-play' || !isNum(o['at']) || o['at'] <= 0) return null;
-  return { kind: 'let-it-play', at: o['at'] };
+  return { kind: 'let-it-play', at: o['at'], ...(isNum(o['tab']) ? { tab: o['tab'] } : {}) };
 }
 
 /** A command is acted on only while it is fresh, so a stale one never fires on a later page load. */

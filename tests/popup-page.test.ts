@@ -110,6 +110,24 @@ describe('popup: an episode in progress', () => {
     await vi.waitFor(() => expect(store.data[KEYS.command]).toEqual({ kind: 'let-it-play', at: clock }));
   });
 
+  it('the command names the tab that is showing the ad', async () => {
+    const { store } = await mount({ [KEYS.stats]: STATS, [KEYS.live]: live({ tab: 42 }) });
+    $('let-this-play').click();
+    await vi.waitFor(() => expect(store.data[KEYS.command]).toEqual({ kind: 'let-it-play', at: clock, tab: 42 }));
+  });
+
+  it('two windows, both with an ad: it goes by the one it was opened over, until that one is done', async () => {
+    const { store } = await mount({ [KEYS.stats]: STATS });
+    await store.set({ [KEYS.live]: live({ tab: 1, front: 900, reloads: 2 }) });
+    await store.set({ [KEYS.live]: live({ tab: 2, front: 500, reloads: 0 }) });
+    expect(text('status')).toContain('Third go.');
+    $('let-this-play').click();
+    await vi.waitFor(() => expect(store.data[KEYS.command]).toMatchObject({ tab: 1 }));
+    await store.set({ [KEYS.live]: { phase: 'idle', reloads: 0, at: clock, tab: 1, front: 900 } });
+    await store.set({ [KEYS.live]: live({ tab: 2, front: 500, reloads: 0 }) });
+    expect(text('status')).toContain('First go.');
+  });
+
   it('follows the page live, and fades back to ready when the page goes quiet', async () => {
     const { store } = await mount({ [KEYS.stats]: STATS });
     expect(text('status')).toContain('with nothing to dodge');

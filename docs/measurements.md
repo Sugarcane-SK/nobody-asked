@@ -36,7 +36,9 @@ Many ads can be skipped by hand after 5 seconds. The log doesn't say which. So n
 
 ## This version
 
-**0.16.0 has met three real ads so far**, on the evening of 26 December, in the same Chrome as above. All three played before a video, and all three went after two refreshes. The video was back after 10 to 14 seconds. They aren't in the table, and we were still making small fixes that evening, so the download is a little newer than what they met.
+**0.16.1 hasn't met a real ad yet.** It fixes two mistakes and refreshes exactly as 0.16.0 did.
+
+**0.16.0 met three**, on the evening of 26 December, in the same Chrome as above. All three played before a video, and all three went after two refreshes. The video was back after 10 to 14 seconds. They aren't in the table, and we were still making small fixes that evening, so the 0.16.0 download is a little newer than what they met.
 
 Its tests pass. Earlier that day we tried it with pretend ads:
 

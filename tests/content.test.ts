@@ -171,7 +171,7 @@ describe('page script: popup messages reach the engine', () => {
     await vi.advanceTimersByTimeAsync(300);
     expect(video.muted).toBe(true);
 
-    await chrome.set({ [KEYS.command]: { kind: 'let-it-play', at: Date.now() } });
+    await chrome.set({ [KEYS.command]: { kind: 'let-it-play', at: Date.now(), tab: (chrome.data[KEYS.live] as { tab?: number } | undefined)?.tab } });
     await vi.advanceTimersByTimeAsync(5000); // well past when a refresh would have fired
     expect(video.muted).toBe(false);
     expect(coverShowing()).toBe(false);
@@ -184,7 +184,7 @@ describe('page script: popup messages reach the engine', () => {
     await vi.advanceTimersByTimeAsync(300);
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
     try {
-      await chrome.set({ [KEYS.command]: { kind: 'let-it-play', at: Date.now() } });
+      await chrome.set({ [KEYS.command]: { kind: 'let-it-play', at: Date.now(), tab: (chrome.data[KEYS.live] as { tab?: number } | undefined)?.tab } });
       expect(video.muted).toBe(true);
       expect(coverShowing()).toBe(true);
     } finally {
@@ -197,7 +197,7 @@ describe('page script: popup messages reach the engine', () => {
     await loadContentScript();
     ad(true);
     await vi.advanceTimersByTimeAsync(300);
-    await chrome.set({ [KEYS.command]: { kind: 'let-it-play', at: Date.now() - 60_000 } });
+    await chrome.set({ [KEYS.command]: { kind: 'let-it-play', at: Date.now() - 60_000, tab: (chrome.data[KEYS.live] as { tab?: number } | undefined)?.tab } });
     expect(video.muted).toBe(true);
   });
 
@@ -236,7 +236,8 @@ describe('page script: timing around page loads and the switch', () => {
   });
 
   const reloadedAfterClick = async (): Promise<void> => {
-    stubChrome({ [KEYS.command]: { kind: 'let-it-play', at: Date.now() } });
+    stubChrome({ [KEYS.command]: { kind: 'let-it-play', at: Date.now(), tab: 7 } });
+    sessionStorage.setItem('nobody-asked:tab', '{"id":7}'); // handed on by the page before the refresh
     delete (window as Window & { __nobodyAsked?: boolean }).__nobodyAsked;
     sessionStorage.setItem(
       'nobody-asked:run:v1',
@@ -479,7 +480,8 @@ describe('page script: timing around page loads and the switch', () => {
   });
 
   it('honours a "let this one play" clicked while the page was reloading', async () => {
-    stubChrome({ [KEYS.command]: { kind: 'let-it-play', at: Date.now() } });
+    stubChrome({ [KEYS.command]: { kind: 'let-it-play', at: Date.now(), tab: 7 } });
+    sessionStorage.setItem('nobody-asked:tab', '{"id":7}'); // handed on by the page before the refresh
     delete (window as Window & { __nobodyAsked?: boolean }).__nobodyAsked;
     sessionStorage.setItem(
       'nobody-asked:run:v1',
@@ -528,7 +530,7 @@ describe('page script: the refresh count stays true', () => {
     const chrome = await reloadedOnce();
     ad(true);
     await vi.advanceTimersByTimeAsync(300);
-    await chrome.set({ [KEYS.command]: { kind: 'let-it-play', at: Date.now() } });
+    await chrome.set({ [KEYS.command]: { kind: 'let-it-play', at: Date.now(), tab: (chrome.data[KEYS.live] as { tab?: number } | undefined)?.tab } });
     await vi.advanceTimersByTimeAsync(600);
     expect(chrome.data[KEYS.stats]).toMatchObject({ refreshes: 1, dodged: 0 });
   });
@@ -617,7 +619,7 @@ describe('page script: "mute and cover" mode', () => {
     await loadContentScript();
     ad(true);
     await vi.advanceTimersByTimeAsync(300);
-    await chrome.set({ [KEYS.command]: { kind: 'let-it-play', at: Date.now() } });
+    await chrome.set({ [KEYS.command]: { kind: 'let-it-play', at: Date.now(), tab: (chrome.data[KEYS.live] as { tab?: number } | undefined)?.tab } });
     expect(video.muted).toBe(false);
     expect(coverShowing()).toBe(false);
   });
@@ -900,7 +902,7 @@ describe('page script: YouTube switching the sound back on during an ad', () => 
     await loadContentScript(true);
     ad(true);
     await vi.advanceTimersByTimeAsync(300);
-    await chrome.set({ [KEYS.command]: { kind: 'let-it-play', at: Date.now() } });
+    await chrome.set({ [KEYS.command]: { kind: 'let-it-play', at: Date.now(), tab: (chrome.data[KEYS.live] as { tab?: number } | undefined)?.tab } });
     await vi.advanceTimersByTimeAsync(1000);
     expect(video.muted).toBe(true);
     video.muted = false; // the viewer chooses to hear the ad
