@@ -1,0 +1,293 @@
+// The toolbar popup. It answers "is it on, and is it working?" at a glance and hands everything
+// else to the options page. All the deciding is in core/popup-model.ts; this file only draws that
+// view and turns clicks into storage writes. Every string reaches the DOM as text.
+
+import { parseFlag, SKIP_MAX_AGE_MS, parseLive, type LiveStatus } from '../core/live';
+import { decideMilestone, MILESTONE_KEY, milestoneLine, parseMilestone } from '../core/milestones';
+import { popupView, type PopupView } from '../core/popup-model';
+import { BUILT_IN_PACKS } from '../core/roasts';
+import { parseCustomPack, parseSettings, type PackChoice, type Settings } from '../core/settings';
+import { parseStats, type Stats } from '../core/stats';
+import { KEYS, type KeyValueStore } from '../core/storage';
+import { el } from '../ui/dom';
+import { showTheme } from '../ui/theme';
+
+export interface PopupDeps {
+  store: KeyValueStore;
+  /** Open the options page, optionally scrolled to a section (for example "stats"). */
+  openOptions(anchor?: string): void;
+  openWelcome(): void;
+  version: string;
+  now?: () => number;
+  /** Picks the milestone line. Defaults to Math.random. */
+  rand?: () => number;
+}
+
+/** How often the popup re-checks whether a live episode has gone stale. */
+const REFRESH_MS = 2000;
+/** How long the page script in this tab has to answer before the popup says that nobody did. */
+const ANSWER_MS = 700;
+
+
+/** Mounts the popup and returns a function that stops its timer. */
+export async function mountPopup(doc: Document, deps: PopupDeps): Promise<() => void> {
+  const root = doc.getElementById('app');
+  if (root === null) throw new Error('popup: #app not found');
+  const now = deps.now ?? Date.now;
+
+  const saved = await deps.store.get([KEYS.settings, KEYS.stats, KEYS.live, KEYS.skipNext, KEYS.customPack, MILESTONE_KEY]).catch(() => null);
+  if (saved === null) {
+    root.textContent = "It can't read your settings. Close this and open it again.";
+    return () => {};
+  }
+  let settings: Settings = parseSettings(saved[KEYS.settings]);
+  showTheme(doc, settings.theme);
+  let stats: Stats = parseStats(saved[KEYS.stats]);
+  let live: LiveStatus | null = parseLive(saved[KEYS.live]);
+  let skipAt: unknown = saved[KEYS.skipNext];
+  let hasCustomPack = parseCustomPack(saved[KEYS.customPack]) !== null;
+  let problem: string | null = null;
+  /** Has the page script in this tab answered? null = not known yet. */
+  let here: boolean | null = null;
+
+  // A round number passed since the popup was last opened gets one dry line. Decided once, here, so it
+  // stays put while the popup is open; remembered afterwards, and a failed save is not worth an error.
+  const seenBefore = parseMilestone(saved[MILESTONE_KEY]);
+  const verdict = decideMilestone(stats.dodged, seenBefore);
+  const milestoneText = verdict.show === null ? null : milestoneLine(stats.dodged, deps.rand ?? Math.random);
+  if (verdict.keep !== seenBefore) {
+    void (async () => deps.store.set({ [MILESTONE_KEY]: verdict.keep }))().catch(() => {});
+  }
+
+  const write = async (items: Record<string, unknown>, undo?: () => void): Promise<void> => {
+    try {
+      await deps.store.set(items);
+      problem = null;
+    } catch {
+      undo?.();
+      problem = "That didn't save. Have another go.";
+      render();
+    }
+  };
+
+  const setEnabled = (enabled: boolean): void => {
+    const before = settings.enabled;
+    settings = { ...settings, enabled };
+    render();
+    void write({ [KEYS.settings]: settings }, () => (settings = { ...settings, enabled: before }));
+  };
+
+  /** One line of the ledger: label, dotted leader, figure. */
+  const row = (label: string, id: string, value: string): HTMLElement =>
+    el(doc, 'div', { class: 'row' }, el(doc, 'span', {}, label), el(doc, 'i', { class: 'leader', 'aria-hidden': 'true' }), el(doc, 'b', { id }, value));
+
+  // The status line is a live region. It is made once and only its text changes: a live region that
+  // is thrown away and rebuilt on every render is announced unreliably, or again and again.
+  const statusDot = el(doc, 'i', { class: 'dot' });
+  const statusWords = doc.createTextNode('');
+  const statusLine = el(doc, 'div', { class: 'status', id: 'status', role: 'status', 'aria-live': 'polite', tabindex: '-1' }, statusDot, statusWords);
+  // everything around it is redrawn; these wrappers take no part in the layout
+  const slot = (): HTMLElement => el(doc, 'div', { class: 'slot' });
+  const [above, numbers, doing, below] = [slot(), slot(), slot(), slot()];
+  // one slip: does it work, what has it done, and the one thing to press
+  root.replaceChildren(above, el(doc, 'div', { class: 'slip' }, statusLine, numbers, doing), below);
+
+  const coverMode = (): boolean => settings.mode === 'cover';
+  /** Covered ads get their own line, shown once there is one or while that mode is on. Never added to "ads dodged". */
+  const coveredRow = (): HTMLElement[] =>
+    stats.covered > 0 || coverMode() ? [row('Covered, not dodged', 'covered', String(stats.covered))] : [];
+
+  function drawBody(view: PopupView): { top: HTMLElement[]; figures: HTMLElement[]; action: HTMLElement[]; bottom: HTMLElement[] } {
+    let parts: HTMLElement[] = [];
+
+    // header: mark, name, master switch
+    const switchInput = el(doc, 'input', { id: 'enabled', type: 'checkbox' });
+    switchInput.checked = settings.enabled;
+    switchInput.addEventListener('change', () => setEnabled(switchInput.checked));
+    parts.push(
+      el(
+        doc,
+        'div',
+        { class: 'head' },
+        el(doc, 'span', { class: view.dimmed ? 'logo-n off' : 'logo-n', 'aria-hidden': 'true' }),
+        el(doc, 'h1', { class: 'wordmark' }, 'Nobody Asked', el(doc, 'span', { class: 'stop' }, '.')),
+        el(doc, 'label', { class: 'power' }, 'Dodge ads', el(doc, 'span', { class: 'switch' }, switchInput, el(doc, 'span', {}))),
+      ),
+    );
+
+    const top = parts;
+    parts = [];
+    // the numbers, set out like a receipt: or the first-run tip
+    if (view.showFirstRun) {
+      parts.push(
+        el(
+          doc,
+          'div',
+          { class: 'empty-tip', id: 'first-run' },
+          row('Ads dodged', 'count', '0'),
+          ...coveredRow(),
+          el(
+            doc,
+            'p',
+            {},
+            coverMode()
+              ? 'Nothing yet. Put a YouTube video on, and the first ad it covers shows up here.'
+              : 'Nothing yet. Put a YouTube video on, and the first ad it dodges shows up here.',
+          ),
+        ),
+      );
+    } else {
+      parts.push(
+        el(
+          doc,
+          'div',
+          { class: view.dimmed ? 'hero ledger dimmed' : 'hero ledger' },
+          row('Ads dodged', 'count', String(stats.dodged)),
+          row('Refreshes it took', 'refreshes', String(stats.refreshes)),
+          row('Longest argument', 'longest', `${stats.longestFight} ${stats.longestFight === 1 ? 'refresh' : 'refreshes'}`),
+          ...coveredRow(),
+          ...(milestoneText === null ? [] : [el(doc, 'p', { class: 'milestone', id: 'milestone' }, milestoneText)]),
+        ),
+      );
+    }
+
+    const figures = parts;
+    parts = [];
+    if (problem !== null) parts.push(el(doc, 'p', { class: 'problem', id: 'problem', role: 'alert' }, problem));
+
+    // the one action that makes sense right now
+    const actions = el(doc, 'div', { class: 'actions' });
+    // a first-time viewer sees what it does before being offered a way to let an ad play
+    if (view.showFirstRun) {
+      const demo = el(doc, 'button', { id: 'demo-link', type: 'button', class: 'btn block' }, 'Watch the 10-second demo');
+      demo.addEventListener('click', () => deps.openWelcome());
+      actions.append(demo);
+    }
+    if (view.primary !== null) {
+      const action = view.primary.action;
+      const b = el(doc, 'button', { id: action === 'turn-on' ? 'turn-on' : 'let-this-play', type: 'button', class: 'btn primary block' }, view.primary.label);
+      b.addEventListener('click', () => {
+        if (action === 'turn-on') setEnabled(true);
+        else void write({ [KEYS.command]: { kind: 'let-it-play', at: now() } });
+      });
+      actions.append(b);
+    } else if (view.skipNext.visible) {
+      const b = el(doc, 'button', { id: 'skip-next', type: 'button', class: view.skipNext.on ? 'btn ghost block on' : 'btn ghost block' }, view.skipNext.label);
+      b.addEventListener('click', () => {
+        const before = skipAt;
+        skipAt = view.skipNext.on ? false : now();
+        render();
+        void write({ [KEYS.skipNext]: skipAt }, () => (skipAt = before));
+      });
+      actions.append(b);
+    }
+    parts.push(actions);
+    const action = parts;
+    parts = [];
+
+    // roast pack: a real <select>, so any number of packs fits and keyboards just work
+    if (!view.dimmed) {
+      const select = el(doc, 'select', { id: 'pack', 'aria-label': 'Roasts' });
+      for (const { id, pack } of BUILT_IN_PACKS) select.append(el(doc, 'option', { value: id }, pack.name));
+      const mine = el(doc, 'option', { value: 'custom' }, hasCustomPack ? 'My own' : 'My own (not saved yet)');
+      mine.disabled = !hasCustomPack;
+      select.append(mine);
+      // show the pack that really runs: "custom" with no readable pack falls back to the mild one
+      // (resolvePack). The stored choice is not changed by looking.
+      select.value = settings.packChoice === 'custom' && !hasCustomPack ? 'mild' : settings.packChoice;
+      select.addEventListener('change', () => {
+        const before = settings.packChoice;
+        settings = { ...settings, packChoice: select.value as PackChoice };
+        render();
+        void write({ [KEYS.settings]: settings }, () => (settings = { ...settings, packChoice: before }));
+      });
+      // not a <label>: that made the word and the empty space beside it open the list too
+      parts.push(el(doc, 'div', { class: 'pack' }, el(doc, 'span', {}, 'Roasts'), select));
+    }
+
+    // footer
+    const statsLink = el(doc, 'button', { id: 'link-stats', type: 'button', class: 'link' }, 'Stats & Sharing');
+    statsLink.addEventListener('click', () => deps.openOptions('stats'));
+    const options = el(doc, 'button', { id: 'link-settings', type: 'button', class: 'link' }, 'Settings');
+    options.addEventListener('click', () => deps.openOptions());
+    parts.push(el(doc, 'div', { class: 'foot' }, statsLink, options, el(doc, 'span', { id: 'version' }, `v${deps.version}`)));
+
+    return { top, figures, action, bottom: parts };
+  }
+
+  /** What is on screen now, so an unchanged popup is left alone. */
+  let drawn = '';
+  /** The keyboard is on the status line, waiting for "Let this one play" to come back. */
+  let parked = false;
+
+  function render(): void {
+    const skipOn = parseFlag(skipAt, now());
+    const skipUntil = skipOn ? new Date(Number(skipAt) + SKIP_MAX_AGE_MS).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
+    const view = popupView(settings, stats, live, skipOn, now(), here !== false, skipUntil);
+    // Rebuilding replaces every control, which snaps an open dropdown shut. So only rebuild when
+    // something the popup shows has changed (everything drawBody reads is listed here).
+    const next = JSON.stringify([view, stats, settings, hasCustomPack, problem]);
+    if (next === drawn) return;
+    drawn = next;
+    const focusedId = doc.activeElement instanceof HTMLElement ? doc.activeElement.id : '';
+    const { top, figures, action, bottom } = drawBody(view);
+    above.replaceChildren(...top);
+    numbers.replaceChildren(...figures);
+    doing.replaceChildren(...action);
+    below.replaceChildren(...bottom);
+    const dotClass = `dot ${view.dot}`;
+    if (statusDot.className !== dotClass) statusDot.className = dotClass;
+    if (statusWords.data !== view.statusText) statusWords.data = view.statusText;
+    // Keep the keyboard where it was. A button that has just done its job and gone ("Turn back
+    // on", "Let this one play") hands focus to the switch instead of dropping it on the page.
+    // But when "Let this one play" goes by itself, for the refresh, the keyboard waits on the status line: on the switch, the
+    // next press would turn everything off. The button gets it back if the ad does.
+    const play = doc.getElementById('let-this-play');
+    if (focusedId === 'status' && parked && play !== null) play.focus();
+    else if (focusedId === 'let-this-play' && play === null && settings.enabled && live?.phase !== 'letting-play') {
+      parked = true;
+      statusLine.focus();
+      return;
+    } else if (focusedId !== '') (doc.getElementById(focusedId) ?? doc.getElementById('enabled'))?.focus();
+    if (focusedId !== 'status' || play !== null) parked = false;
+  }
+
+  render();
+
+  // Is the page script running in the tab this popup opened over? It is asked through storage, like everything else here
+  // (looking at tabs would take more than the storage permission). Asked again until it answers: the tab may be loading.
+  let waiting: ReturnType<typeof setTimeout> | undefined;
+  const ask = (): void => {
+    if (here === true) return;
+    void (async () => deps.store.set({ [KEYS.ping]: now() }))().then(
+      () => {
+        clearTimeout(waiting);
+        if (here === null) waiting = setTimeout(() => { here ??= false; render(); }, ANSWER_MS);
+      },
+      () => {}, // not asked, so no answer means nothing
+    );
+  };
+
+  // live updates: the page publishes its status, other windows change settings, stats grow
+  deps.store.subscribe((key, value) => {
+    if (key === KEYS.settings) {
+      settings = parseSettings(value);
+      showTheme(doc, settings.theme);
+    }
+    else if (key === KEYS.stats) stats = parseStats(value);
+    else if (key === KEYS.live) {
+      live = parseLive(value);
+      here = true; // it reports, so it is there (a tab that was being refreshed could not answer)
+    }
+    else if (key === KEYS.skipNext) skipAt = value;
+    else if (key === KEYS.ping) here = value === 0 ? true : here;
+    else if (key === KEYS.customPack) hasCustomPack = parseCustomPack(value) !== null;
+    else return;
+    render();
+  });
+
+  // a live status that stops being refreshed (closed tab) must fade out by itself
+  const timer = setInterval(() => { ask(); render(); }, REFRESH_MS);
+  ask();
+  return () => { clearInterval(timer); clearTimeout(waiting); };
+}

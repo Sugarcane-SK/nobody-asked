@@ -1,0 +1,10 @@
+node_modules/
+dist/
+dist-firefox/
+release/
+backups/
+tools/
+qa-bug-hunt/
+.env
+.env.*
+*.log

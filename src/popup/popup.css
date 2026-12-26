@@ -1,0 +1,139 @@
+/* The toolbar popup. Same colours, sizes and
+   spacing, light or dark like the browser unless the viewer chose one. Every pair here passes WCAG AA. */
+
+:root {
+  color-scheme: light dark;
+  --bg: #eeeef3;
+  --surface: #ffffff;
+  --surface-2: #e6e6ee;
+  --line: #dcdce4;
+  --line-strong: #bdbdcb;
+  /* edges of things you can press or type in, and the off switch: 3:1 or better on every surface */
+  --control: #7d7d8c;
+  --text: #16161d;
+  --text-2: #3d3d4a;
+  --muted: #5a5a69;
+  --accent: #c02538;
+  --accent-fill: #c8283c;
+  --accent-fill-hover: #b3213a;
+  --ok: #117539;
+  --badge-on: #13803f;
+  --arrow: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M3 6L8 11L13 6' stroke='%237d7d8c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' fill='none'/></svg>");
+  --mark: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><path d='M17 46V20M17 30C17 24 22 21 28 21C35 21 39 25 39 32V46' stroke='white' stroke-width='6.5' stroke-linecap='round' stroke-linejoin='round' fill='none'/><circle cx='50' cy='43.5' r='5' fill='%23ff4d5e'/></svg>");
+}
+/* Dark is written twice: for a dark browser, and for somebody who chose it (src/ui/theme.ts). A test keeps them the same. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #0d0d12;
+    --surface: #1b1d22;
+    --surface-2: #26282f;
+    --line: #32353d;
+    --line-strong: #474b55;
+    --control: #7d818c;
+    --text: #eeeef4;
+    --text-2: #d0d3d9;
+    --muted: #aeb2bb;
+    --accent: #ff6874;
+    --ok: #3ecb84;
+  }
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0d0d12;
+  --surface: #1b1d22;
+  --surface-2: #26282f;
+  --line: #32353d;
+  --line-strong: #474b55;
+  --control: #7d818c;
+  --text: #eeeef4;
+  --text-2: #d0d3d9;
+  --muted: #aeb2bb;
+  --accent: #ff6874;
+  --ok: #3ecb84;
+}
+:root[data-theme='light'] { color-scheme: light; }
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--text); font: 14px/20px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+.popup { width: 360px; padding: 16px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.slot { display: contents; }
+.head { display: flex; align-items: center; gap: 8px; padding-bottom: 16px; }
+.wordmark { flex: 1; margin: 0; font-size: 20px; line-height: 32px; font-weight: 800; letter-spacing: -0.02em; }
+.wordmark .stop { color: var(--accent); }
+.logo-n { display: inline-block; width: 32px; height: 32px; border-radius: 6px; background: #0b0b10 var(--mark) center / 100% 100% no-repeat; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); flex: none; }
+.logo-n.off { filter: grayscale(1); opacity: 0.55; }
+
+/* the words name the switch, for eyes and screen readers alike */
+.power { display: flex; align-items: center; gap: 8px; color: var(--text-2); font-size: 14px; cursor: pointer; }
+/* switch: a real checkbox underneath, so keyboard and screen readers work */
+.switch { position: relative; display: inline-block; width: 40px; height: 24px; flex: none; }
+.switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.switch span { position: absolute; inset: 0; background: var(--control); border-radius: 999px; transition: background 150ms ease; pointer-events: none; }
+.switch span::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform 150ms ease; }
+.switch input:checked + span { background: var(--badge-on); }
+.switch input:checked + span::after { transform: translateX(16px); }
+.switch input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* the receipt's look, which is the product's own. It is one slip, lying on the popup: whether it
+   works, the total at full size, a torn-off rule, the smaller figures, and the one thing to press. */
+.slip { padding: 0 16px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; }
+.ledger, .empty-tip { padding: 8px 0; }
+.row { display: flex; align-items: baseline; gap: 8px; font-size: 14px; line-height: 32px; }
+.row span { color: var(--text-2); }
+.row .leader { flex: 1; min-width: 16px; border-bottom: 2px dotted var(--line-strong); transform: translateY(-3px); }
+.row b { line-height: 1; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.row:first-child { line-height: 40px; margin-bottom: 8px; padding-bottom: 16px; border-bottom: 1px dashed var(--line-strong); }
+.row:first-child span { color: var(--text); font-size: 16px; font-weight: 600; }
+.row:first-child .leader { transform: translateY(-4px); }
+.row:first-child b { font-size: 48px; font-weight: 800; letter-spacing: -0.04em; }
+/* off: quieter, but still readable (the old 45% opacity fell under AA) */
+.ledger.dimmed .row span, .ledger.dimmed .row b { color: var(--muted); }
+.empty-tip p { margin: 0 0 8px; color: var(--text-2); font-size: 14px; }
+.ledger.dimmed .milestone { color: var(--muted); }
+.milestone { margin: 8px 0; padding-top: 8px; border-top: 1px dashed var(--line-strong); color: var(--text-2); font-size: 14px; }
+
+/* the square stays beside the first line when the words take two */
+.status { display: flex; align-items: flex-start; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 16px; line-height: 24px; font-weight: 600; }
+.dot { width: 8px; height: 8px; margin-top: 8px; background: var(--muted); flex: none; }
+.dot.ok { background: var(--ok); }
+.dot.busy { background: var(--accent); animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: 0.35; } }
+/* boxed, so a failure is not mistaken for the coral "busy" state beside it */
+.problem { margin: 0 0 16px; padding: 8px 12px; border: 1px solid var(--accent); border-radius: 4px; color: var(--accent); font-size: 14px; font-weight: 600; }
+
+/* the slot keeps its height when the button comes and goes mid-dodge, so the popup never jumps */
+.actions { display: grid; gap: 8px; min-height: 56px; padding-top: 16px; border-top: 1px solid var(--line); }
+.btn { font: inherit; font-size: 14px; font-weight: 600; min-height: 40px; padding: 0 12px; color: var(--text); background: transparent; border: 1px solid var(--control); border-radius: 4px; cursor: pointer; transition: background-color 120ms ease, border-color 120ms ease; }
+.btn:hover { border-color: var(--text); }
+.btn:active { background: var(--surface-2); }
+.btn.primary { background: var(--accent-fill); border-color: var(--accent-fill); color: #fff; }
+.btn.primary:hover, .btn.primary:active { background: var(--accent-fill-hover); border-color: var(--accent-fill-hover); }
+/* pressed, in ink: a red box is how this popup says that something went wrong */
+.btn.ghost.on { border-color: var(--text); background: var(--surface-2); }
+/* words that need two lines get two even ones, clear of the edges */
+.btn.block { width: 100%; padding: 8px 12px; text-wrap: balance; }
+
+.pack { margin-top: 16px; display: flex; align-items: center; justify-content: space-between; gap: 16px; font-size: 14px; color: var(--text-2); }
+/* our own arrow: the browser puts its own hard against the edge, and offers no way to move it */
+select { appearance: none; padding: 0 40px 0 12px; background: var(--surface) var(--arrow) right 12px center / 16px 16px no-repeat; }
+@media (forced-colors: active) { select { appearance: auto; background-image: none; } }
+.pack select { font: inherit; font-size: 14px; width: 208px; height: 40px; color: var(--text); border: 1px solid var(--control); border-radius: 4px; cursor: pointer; }
+.pack select:hover { border-color: var(--text); }
+
+.foot { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); display: flex; align-items: center; gap: 16px; color: var(--muted); }
+.foot #version { margin-left: auto; font-size: 12px; font-variant-numeric: tabular-nums; }
+.link { font: inherit; font-size: 14px; min-height: 28px; color: var(--text-2); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+.link:hover { color: var(--text); text-decoration-color: var(--accent); }
+
+@media (prefers-reduced-motion: reduce) { .dot.busy { animation: none; } .switch span, .switch span::after, .btn { transition: none; } }
+
+/* Windows high contrast paints every background the same, so on and off are said in its own colours */
+@media (forced-colors: active) {
+  .switch span { border: 1px solid ButtonText; }
+  .switch span::after { top: 2px; left: 2px; background: ButtonText; forced-color-adjust: none; }
+  .switch input:checked + span { background: Highlight; forced-color-adjust: none; }
+  .switch input:checked + span::after { background: HighlightText; }
+}

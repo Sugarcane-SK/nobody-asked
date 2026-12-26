@@ -1,0 +1,320 @@
+/* The options page. The colours are the same as the popup's; every text and
+   background pair passes WCAG AA. */
+:root {
+  color-scheme: light dark;
+  --bg: #eeeef3;
+  --card: #ffffff;
+  --surface-2: #e6e6ee;
+  --line: #dcdce4;
+  --line-strong: #bdbdcb;
+  /* edges of things you can press or type in, and the off switch: 3:1 or better on every surface */
+  --control: #7d7d8c;
+  --fg: #16161d;
+  --text-2: #3d3d4a;
+  --muted: #5a5a69;
+  --accent: #c02538;
+  --accent-fill: #c8283c;
+  --ok: #117539;
+  --switch-on: #13803f;
+  --arrow: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M3 6L8 11L13 6' stroke='%237d7d8c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' fill='none'/></svg>");
+  --mark: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><path d='M17 46V20M17 30C17 24 22 21 28 21C35 21 39 25 39 32V46' stroke='white' stroke-width='6.5' stroke-linecap='round' stroke-linejoin='round' fill='none'/><circle cx='50' cy='43.5' r='5' fill='%23ff4d5e'/></svg>");
+}
+/* Dark is written twice: for a dark browser, and for somebody who chose it (src/ui/theme.ts). A test keeps them the same. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #0d0d12;
+    --card: #1b1d22;
+    --surface-2: #26282f;
+    --line: #32353d;
+    --line-strong: #474b55;
+    --control: #7d818c;
+    --fg: #eeeef4;
+    --text-2: #d0d3d9;
+    --muted: #aeb2bb;
+    --accent: #ff6874;
+    --ok: #3ecb84;
+  }
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0d0d12;
+  --card: #1b1d22;
+  --surface-2: #26282f;
+  --line: #32353d;
+  --line-strong: #474b55;
+  --control: #7d818c;
+  --fg: #eeeef4;
+  --text-2: #d0d3d9;
+  --muted: #aeb2bb;
+  --accent: #ff6874;
+  --ok: #3ecb84;
+}
+:root[data-theme='light'] { color-scheme: light; }
+/* Spacing goes up in eights (8, 16, 24, 32, 40, 48), with 4 for things that belong together.
+   Inside a box, 12 is allowed too. tests/spacing.test.ts refuses anything that isn't a multiple of 4.
+   Text comes in 12, 14, 16, 20, 28, 48 and one 64. */
+* { box-sizing: border-box; }
+@media (prefers-reduced-motion: reduce) { .switch span, .switch span::after, .btn, .pager a { transition: none; } }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* the title of a page is where a screen reader starts when the page opens. It can't be pressed, so it gets no frame */
+h2:focus-visible { outline: none; }
+
+main { max-width: 940px; margin: 0 auto; padding: 32px 24px 0; display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 56px; align-items: start; }
+.side { position: sticky; top: 32px; display: grid; }
+.brand { display: flex; align-items: center; gap: 8px; margin-bottom: 24px; }
+.brand h1 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; }
+.wordmark .stop { color: var(--accent); }
+.logo-n { display: inline-block; width: 32px; height: 32px; border-radius: 6px; background: #0b0b10 var(--mark) center / 100% 100% no-repeat; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); flex: none; }
+.side a { position: relative; justify-self: start; margin-left: -12px; padding: 4px 16px 4px 12px; border-radius: 4px; color: var(--text-2); text-decoration: none; font-size: 16px; }
+.side a:hover { background: var(--surface-2); color: var(--fg); }
+/* where you are: in a box, heavier, and with our own red full stop, so it isn't said in colour alone */
+.side a[aria-current] { background: var(--card); box-shadow: inset 0 0 0 1px var(--line); color: var(--fg); font-weight: 600; }
+.side a[aria-current]::after { content: '.'; content: '.' / ''; position: absolute; color: var(--accent); }
+
+/* one page is open at a time. The room under it is the room above it (main's 32) */
+section { padding: 0 0 32px; scroll-margin-top: 32px; }
+/* the way on, at the foot of every page */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding-bottom: 32px; }
+.pager a { position: relative; transition: background-color 120ms ease, border-color 120ms ease; padding: 16px 48px 16px 24px; background: var(--card); border: 1px solid var(--control); border-radius: 4px; color: var(--fg); text-decoration: none; }
+.pager span { display: block; color: var(--text-2); font-size: 14px; line-height: 20px; }
+.pager b { display: block; font-size: 16px; line-height: 24px; }
+.pager a::after { content: ''; position: absolute; top: 50%; right: 24px; width: 8px; height: 8px; border: solid var(--fg); border-width: 2px 2px 0 0; transform: translateY(-50%) rotate(45deg); }
+.pager .previous::after { right: auto; left: 24px; transform: translateY(-50%) rotate(-135deg); }
+/* red when pointed at, and all red while it's pressed */
+.pager a:hover, .pager a:hover::after { border-color: var(--accent); }
+.pager a:active { background: var(--accent-fill); border-color: var(--accent-fill); }
+.pager a:active, .pager a:active span { color: #fff; }
+.pager a:active::after { border-color: #fff; }
+.pager .next { grid-column: 2; }
+/* the first page has only Next and the last only Previous: as wide as the boxes above, with no gap where the other would be */
+.pager [hidden] + .next, .pager .previous:has(+ [hidden]) { grid-column: 1 / -1; }
+.pager .previous { padding: 16px 24px 16px 48px; }
+/* closed, but "find on page" can look inside (hidden="until-found"): that way of hiding leaves the padding standing */
+section[hidden] { padding: 0; }
+/* and everything else that's hidden is gone, whatever its class says about display */
+[hidden]:not([hidden="until-found"]) { display: none !important; }
+/* the room under a section is the section's own, whatever happens to come last in it */
+section > :last-child, section > :last-child > :last-child { margin-bottom: 0; }
+/* with nothing to show yet, the line that says so is what comes last */
+section > .hint:has(+ [hidden]:last-child) { margin-bottom: 0; }
+h2 { margin: 0 0 24px; font-size: 28px; font-weight: 800; letter-spacing: -0.03em; line-height: 32px; }
+h3, h4 { margin: 16px 0 8px; font-size: 16px; }
+.hint { color: var(--muted); font-size: 14px; line-height: 20px; margin: 16px 0; max-width: 62ch; }
+/* an opening line belongs to its heading, and keeps its distance from what follows */
+h2 + .hint { margin: -16px 0 24px; }
+.help { display: block; color: var(--muted); font-size: 14px; line-height: 20px; }
+
+/* settings that belong together lie in one box, under a name of their own */
+.panel { padding: 0 24px; background: var(--card); border: 1px solid var(--line); border-radius: 4px; }
+.group { margin: 32px 0 16px; font-size: 20px; line-height: 24px; }
+.group + .hint { margin: -12px 0 16px; }
+h2 + .group { margin-top: 0; }
+.panel + .panel, .ledger + .panel, .panel + .pair { margin-top: 16px; }
+/* two boxes side by side, or one under the other where there's no room */
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; }
+.pair > .panel { margin: 0; padding: 24px; }
+.pair h3 { margin: 0 0 16px; line-height: 24px; }
+
+/* the control sits in the middle of its row, however long the explanation beside it */
+.setting { display: flex; align-items: center; justify-content: space-between; gap: 32px; padding: 24px 0; }
+.setting + .setting { border-top: 1px solid var(--line); }
+.setting b { display: block; font-weight: 600; }
+.setting .help { margin-top: 4px; max-width: 56ch; }
+/* two explanations are two paragraphs */
+.setting .help + .help { margin-top: 8px; }
+.setting .seg { flex: none; }
+.setting select:disabled { opacity: 0.45; }
+
+.switch { position: relative; display: inline-block; width: 40px; height: 24px; flex: none; }
+.switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.switch span { position: absolute; inset: 0; background: var(--control); border-radius: 999px; transition: background 200ms ease; pointer-events: none; }
+.switch span::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform 200ms ease; }
+.switch input:checked + span { background: var(--switch-on); }
+.switch input:checked + span::after { transform: translateX(16px); }
+.switch input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+input[type='text'], input[type='number'], textarea {
+  display: block; width: 100%; margin-top: 4px; padding: 8px 12px; font: inherit; color: inherit;
+  background: var(--card); border: 1px solid var(--control); border-radius: 4px;
+}
+/* our own arrow: the browser puts its own hard against the edge, and offers no way to move it */
+select { appearance: none; padding: 0 40px 0 12px; background: var(--card) var(--arrow) right 12px center / 16px 16px no-repeat; height: 40px; font: inherit; color: var(--fg); border: 1px solid var(--control); border-radius: 4px; }
+@media (forced-colors: active) { select { appearance: auto; background-image: none; } }
+select:not(:disabled) { cursor: pointer; }
+.setting select { width: auto; max-width: 100%; margin: 0; }
+input[type='number'] { display: inline-block; width: 5em; margin: 0 4px; }
+textarea { resize: none; padding: 4px 12px; line-height: 24px; font-weight: 400; }
+.block { display: block; margin-top: 24px; font-weight: 600; }
+.tier { margin: 16px 0; padding: 0 0 8px; border-bottom: 1px solid var(--line); }
+.tier textarea { margin-top: 8px; }
+.tier .btn { margin-top: 4px; padding: 0; }
+
+.buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+/* taking it with you, then a rule, then posting it */
+.share .buttons + .buttons { padding-top: 16px; border-top: 1px solid var(--line); }
+.share .hint { margin-bottom: 0; }
+.post-words { margin-top: 0; font-size: 14px; line-height: 20px; font-weight: 600; }
+.post-words p { margin: 4px 0 0; font-weight: 400; color: var(--text-2); overflow-wrap: anywhere; }
+.btn { font: inherit; font-size: 14px; line-height: 20px; font-weight: 600; min-height: 40px; padding: 0 16px; transition: background-color 120ms ease, border-color 120ms ease; color: var(--fg); background: transparent; border: 1px solid var(--control); border-radius: 4px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
+.btn:hover:not(:disabled) { border-color: var(--fg); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn:active:not(:disabled) { background: var(--surface-2); }
+.btn.primary { background: var(--accent-fill); border-color: var(--accent-fill); color: #fff; }
+.btn.primary:hover:not(:disabled), .btn.primary:active:not(:disabled) { background: #b3213a; border-color: #b3213a; }
+.btn.ghost { border-color: transparent; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+.btn.ghost:hover:not(:disabled) { border-color: transparent; text-decoration-color: var(--accent); }
+.btn.danger { color: var(--accent); }
+
+/* the same slip as the popup: the total on top at full size, a torn-off rule, then the rest.
+   Here the number leads into its own words, as it does in the history. */
+.ledger, .told { background: var(--card); border: 1px solid var(--line); border-radius: 4px; }
+.ledger { padding: 24px 24px 0; }
+.total, .told #hist-headline { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.01em; line-height: 48px; }
+.total { margin-bottom: 8px; padding-bottom: 24px; border-bottom: 1px dashed var(--line-strong); }
+.total strong, .told #hist-episodes { margin-right: 4px; font-size: 48px; font-weight: 800; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.row { display: flex; align-items: baseline; gap: 8px; font-size: 14px; line-height: 40px; }
+.row span { color: var(--text-2); }
+.row .leader { flex: 1; min-width: 16px; border-bottom: 2px dotted var(--line-strong); transform: translateY(-3px); }
+.row strong { line-height: 1; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* the slip's own small print, and the one that can't be undone, away from the rest */
+.slip-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; margin-top: 8px; padding: 16px 0; border-top: 1px solid var(--line); }
+.slip-foot .help { flex: 1 1 240px; margin: 0; }
+.slip-foot .btn { margin-left: auto; }
+
+/* somebody's own name for a pack may be one very long word */
+#custom-note, .pack-card .sample { overflow-wrap: anywhere; }
+
+/* the history says it in sentences */
+.told { padding: 24px; }
+.told p { margin: 16px 0 0; max-width: 72ch; font-size: 16px; line-height: 24px; text-wrap: pretty; }
+.told #hist-detail { margin-top: 4px; color: var(--muted); font-size: 14px; line-height: 20px; }
+
+.card-choices { font-size: 14px; line-height: 20px; }
+.card-choices .block { display: grid; gap: 4px; margin: 16px 0 12px; }
+.card-choices select { font-size: 14px; width: 100%; }
+.checks { display: grid; justify-items: start; gap: 8px; }
+.check { display: inline-flex; align-items: center; gap: 8px; min-height: 24px; cursor: pointer; }
+.check input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
+.check input:disabled { cursor: default; }
+.card-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; padding: 16px 0; }
+.card-head h3 { margin: 0; font-size: 20px; line-height: 24px; }
+.card-preview { display: block; width: 100%; height: auto; margin-bottom: 24px; border-radius: 4px; border: 1px solid var(--line); }
+.seg { display: inline-flex; border: 1px solid var(--control); border-radius: 4px; }
+.seg label { position: relative; }
+.seg label + label { border-left: 1px solid var(--control); }
+.seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.seg span { display: block; padding: 8px 16px; font-size: 14px; line-height: 22px; font-weight: 600; color: var(--text-2); }
+.seg label:hover input:not(:checked):not(:disabled) + span { background: var(--surface-2); color: var(--fg); }
+.seg input:checked + span { background: var(--fg); color: var(--bg); }
+.seg input:disabled { cursor: default; }
+.seg input:disabled + span { opacity: 0.45; }
+.seg input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* each pack card is a small picture of the cover, with its name underneath */
+.packs { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 24px 16px; margin-bottom: 16px; }
+.pack-card { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto 1fr; column-gap: 8px; border: 1px solid var(--control); border-radius: 4px; overflow: hidden; cursor: pointer; background: var(--card); }
+.pack-card:hover:not(:has(input:disabled)) { border-color: var(--fg); }
+.pack-card input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.pack-card .sample { border-bottom: 1px solid var(--line); grid-column: 1 / -1; grid-row: 1; display: flex; align-items: center; justify-content: center; min-height: 88px; padding: 12px 16px; background: #08080c; color: #fff; text-align: center; font-weight: 800; font-size: 16px; line-height: 20px; letter-spacing: -0.02em; }
+.pack-card b { grid-column: 1; grid-row: 2; padding: 12px 0 0 12px; font-size: 14px; line-height: 20px; }
+.pack-card .in-use { grid-column: 2; grid-row: 2; visibility: hidden; padding: 12px 12px 0 0; font-size: 12px; line-height: 20px; font-weight: 700; color: var(--accent); }
+.pack-card .help { grid-column: 1 / -1; grid-row: 3; padding: 4px 12px 12px; }
+.pack-card:has(input:checked) .in-use { visibility: visible; }
+.pack-card:has(input:checked), .pack-card:has(input:checked):hover { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+/* only the picture fades: the words under it say what to do about it */
+.pack-card:has(input:disabled) { cursor: default; }
+.pack-card:has(input:disabled) .sample { color: #9a9aab; }
+.pack-card:has(input:disabled) input { cursor: default; }
+.pack-card:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px; }
+details#editor[open] { padding-bottom: 24px; }
+#editor > summary + .hint { margin-top: 0; }
+details#editor summary { cursor: pointer; padding: 16px 0; font-weight: 600; }
+.preview { margin-top: 24px; padding: 32px 16px; background: #08080c; color: #fff; text-align: center; font-weight: 800; font-size: 28px; line-height: 32px; letter-spacing: -0.025em; border-radius: 4px; }
+
+/* the diary: a box for each day, and in it a sentence for each ad with the time beside it */
+.view-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 32px 0 12px; }
+.view-head h3 { margin: 0; font-size: 20px; line-height: 24px; }
+.day { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin: 24px 0 8px; }
+.day:first-child { margin-top: 0; }
+.day h4 { margin: 0; line-height: 24px; }
+/* the same ads as a chart: one line for each row, the number where its bar ends, the longest in our red */
+.bars { margin: 0; padding: 16px 24px; list-style: none; }
+.bars li { display: grid; grid-template-columns: 184px minmax(0, 1fr); align-items: center; gap: 4px 16px; padding: 8px 0; font-size: 14px; line-height: 20px; color: var(--text-2); }
+.track { display: flex; align-items: center; gap: 12px; }
+.bar { flex: none; width: calc((100% - 48px) * var(--share)); min-width: 4px; height: 24px; background: var(--fg); border-radius: 0 4px 4px 0; }
+.bar.most { background: var(--accent); }
+@media (prefers-reduced-motion: no-preference) { .grow .bar { animation: grow 0.4s ease-out; } }
+@keyframes grow { from { width: 0; } }
+.figure { color: var(--fg); font-size: 16px; font-variant-numeric: tabular-nums; }
+.day-count { color: var(--muted); font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums; }
+#history-list ul { margin: 0; list-style: none; }
+#history-list li { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 16px; padding: 16px 0; border-top: 1px solid var(--line); }
+#history-list li:first-child { border-top: 0; }
+#history-list li:focus { outline: none; }
+#history-list li:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+#history-list p { margin: 0; text-wrap: pretty; }
+#history-list .time { color: var(--muted); font-size: 14px; line-height: 24px; font-variant-numeric: tabular-nums; }
+#history-list .what { font-size: 16px; line-height: 24px; }
+#history-list .about-ad { color: var(--muted); font-size: 14px; line-height: 20px; }
+#history-more { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 16px; }
+#history-more .hint { margin: 0; }
+
+/* one thing on each line, with a rule between */
+.about { margin: 0; list-style: none; color: var(--text-2); font-size: 14px; line-height: 20px; }
+.about li { padding: 16px 0; text-wrap: pretty; }
+.about li + li { border-top: 1px solid var(--line); }
+#version { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.status { position: sticky; bottom: 16px; min-height: 0; margin: 0; font-weight: 600; font-size: 14px; line-height: 20px; }
+.status:not(:empty) { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 8px 8px 16px; background: var(--card); border: 1px solid var(--line-strong); border-radius: 4px; }
+.status-close { flex: none; width: 28px; height: 28px; padding: 0; font: inherit; font-size: 20px; line-height: 1; color: var(--muted); background: transparent; border: 0; border-radius: 4px; cursor: pointer; }
+.status-close::before { content: '\00d7'; }
+.status-close:hover { color: var(--fg); background: var(--surface-2); }
+.status.ok { color: var(--ok); }
+.status.error { color: var(--accent); }
+
+@media (max-width: 800px) {
+  main { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .side { position: static; display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin-left: -12px; }
+  .side a { margin-left: 0; }
+  .brand { width: 100%; margin: 0 0 8px 12px; }
+  /* heavier letters are wider, and could push the menu onto another line while somebody reads */
+  .side a[aria-current] { font-weight: inherit; }
+  .setting { align-items: flex-start; }
+}
+/* a wide control goes under its text rather than squeezing it; a switch still fits beside it */
+@media (max-width: 960px) {
+  .setting { flex-wrap: wrap; gap: 8px 24px; }
+  .setting > div:first-child { flex: 1 1 240px; }
+}
+@media (max-width: 480px) {
+  .panel { padding: 0 16px; }
+  .pager { grid-template-columns: minmax(0, 1fr); }
+  .pager .next { grid-column: 1; }
+  .pair > .panel { padding: 16px; }
+  .ledger { padding: 16px 16px 0; }
+  .told { padding: 16px; }
+  .bars { padding: 8px 16px; }
+  /* the bar goes under its words */
+  .bars li { grid-template-columns: minmax(0, 1fr); }
+}
+/* very narrow, or zoomed a long way in: the choices stand on top of each other */
+@media (max-width: 380px) {
+  .setting .seg { flex-direction: column; }
+  .setting .seg label + label { border-left: 0; border-top: 1px solid var(--control); }
+  .card-head .seg span { padding: 8px 12px; }
+}
+
+/* Windows high contrast paints every background the same, so what is chosen is said in its own colours */
+@media (forced-colors: active) {
+  .bar, .bar.most { background: CanvasText; forced-color-adjust: none; }
+  .side a[aria-current] { outline: 1px solid Highlight; }
+  .seg input:checked + span { background: Highlight; color: HighlightText; forced-color-adjust: none; }
+  .switch span { border: 1px solid ButtonText; }
+  .switch span::after { top: 2px; left: 2px; background: ButtonText; forced-color-adjust: none; }
+  .switch input:checked + span { background: Highlight; forced-color-adjust: none; }
+  .switch input:checked + span::after { background: HighlightText; }
+  .pack-card:has(input:checked) { border-color: Highlight; outline: 2px solid Highlight; }
+}

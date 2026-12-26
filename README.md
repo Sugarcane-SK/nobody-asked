@@ -1,0 +1,109 @@
+# Nobody Asked
+
+Ad starts. Nobody asked. Refresh.
+
+You know the move. A YouTube ad starts, you refresh the page, and sometimes it's gone. This does that for you.
+
+It mutes the ad, covers it with one dry line, refreshes the page and puts you back where you were. If the ad is still there, it tries again.
+
+![The cover on a video. In large letters: "Somebody paid for this. It wasn't us." Under it, "It'll refresh in a moment." and a button, "Let this one play"](docs/pictures/cover.png)
+
+Rather not have the page refreshed? Choose "Mute and cover" in Settings. The ad stays silent and hidden until it ends.
+
+- **Runs in** Chrome 110 or newer, and in Firefox 140 or newer, on a computer. In Firefox we've only tried it on pretend ads.
+- **Asks for** one permission, and runs on www.youtube.com only.
+- **Speaks** English only, with one optional set of jokes in Hinglish.
+- **Sends** nothing to anyone. There's no account and no tracking.
+- **Has no AI inside.** It follows fixed rules. AI did write most of it, and [we say how](#how-it-was-made).
+
+## Read this first
+
+YouTube's [help page](https://support.google.com/youtube/answer/14129599) says that blocking ads goes against its terms. YouTube may stop videos from playing for people who keep doing it. Its [terms](https://www.youtube.com/static?template=terms) also let it suspend an account for a serious or repeated breach.
+
+We don't know whether YouTube counts this as ad blocking. Only use it if you're comfortable with that.
+
+And a word for the people who make the videos. Those ads are part of how they get paid. If you love somebody's work, there are better ways to pay them than sitting through an ad. Go and find one.
+
+## Install it
+
+1. Download the zip for your browser from the [releases page](https://github.com/Sugarcane-SK/nobody-asked/releases). The one with "firefox" in its name is for Firefox.
+2. Move it somewhere you'll keep, such as Documents, and unzip it there.
+3. Open `HOW-TO-INSTALL.txt` inside, and carry on from step 3. The same guide is here for [Chrome](docs/install-chrome.md) and for [Firefox](docs/install-firefox.md).
+
+It isn't in the Chrome or Firefox store. In Chrome, that means switching on something called Developer mode. In Firefox, it's gone each time you close the browser, and you'll have to load it again.
+
+## Does it work?
+
+For one person, so far. These are real ads in an ordinary Chrome, from 20 to 26 December 2026, on versions 0.14.2 to 0.15.7.
+
+| What | How many |
+|---|---|
+| Ads in the log | 45 |
+| Ads it refreshed | 41. Of those, 40 went, and 1 came back and was covered |
+| Ads it only muted and covered | 3 |
+| Ads that ended before it could refresh | 1 |
+| Refreshes it usually took | 2 |
+| Until the video was back | About 11 seconds |
+
+It spares you the ad, not the wait. Three times it took longer than the ad would have.
+
+**This version, 0.16.0, has met three real ads so far.** All three played before a video, and all three went after two refreshes. We were still making small fixes that evening, so your download is a little newer than what they met. [All the numbers](docs/measurements.md) are here, along with what we haven't measured.
+
+## It tries not to be a nuisance
+
+- **Typing something?** A comment, a search, anything. It won't refresh. The ad is only muted and covered.
+- **In full screen, or down in the comments?** It covers the ad, so you keep your place.
+- **YouTube offers a Skip button?** You can see it, and press it, through the cover.
+- **Want to watch the ad?** Press "Let this one play". We won't ask why.
+- **An ad that won't leave?** After 40 refreshes it stops trying, and keeps the ad covered. You can change that number.
+
+It deals with ads that play in the video itself. Banners, sponsored tiles, YouTube Music and sponsor messages inside a video are left alone.
+
+## What it keeps
+
+It keeps your settings, your numbers and a log of your last 100 ads, all on your own computer. It never keeps video titles, links or anything about your account. [The whole list](docs/privacy.md) is short.
+
+## Read more
+
+- [How it got here](docs/story.md): the whole story, wrong turns included.
+- [Is it for you?](docs/is-it-for-you.md) What else you could do about ads.
+- [What changed, version by version](CHANGELOG.md).
+- [All the papers](docs/README.md), from the requirements to the jokes.
+
+## Something like this exists already
+
+It does. [YouTube Ad Punisher](https://github.com/antonpictures/youtube-punisher) refreshes the page too, and it's much better known.
+
+Going by its page on 26 December 2026, it doesn't mention muting the ad at once, covering it, leaving you alone while you type, or Firefox. If you only want the refresh, use that one.
+
+## Build it yourself
+
+You need Node 24, from 24.15 on. We built and tested it with Node 24.16.0 and npm 11.13.0, on Windows.
+
+```
+npm ci
+npm run verify
+```
+
+That checks everything and makes two folders, `dist` for Chrome and `dist-firefox` for Firefox.
+
+- **In Chrome**, open `chrome://extensions`, switch on Developer mode, press "Load unpacked" and choose `dist`.
+- **In Firefox**, open `about:debugging`, choose "This Firefox", then "Load Temporary Add-on", and pick `dist-firefox/manifest.json`.
+
+You don't have to wait for an ad to see it. Press "Play the demo" on the welcome page.
+
+Would you like to help? [CONTRIBUTING.md](CONTRIBUTING.md) says how, and what we'd turn down.
+
+## How it was made
+
+One person had the idea, made the decisions and tried it on real ads. [Claude](https://claude.com), Anthropic's AI, wrote most of the code, the tests and the words, and reviewed them too. "We" in these papers means that person and the AI.
+
+Nobody else has reviewed it yet. If you do, please tell us what you find.
+
+## Licence
+
+Copyright (C) 2026 Sugarcane SK.
+
+[GPL-3.0-or-later](LICENSE). Use it, change it and share it. If you pass on a changed version, share its code too, under the same licence.
+
+This has nothing to do with YouTube or Google. Nobody asked them either.

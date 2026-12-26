@@ -1,0 +1,60 @@
+/* The welcome page shares options.css for colours and buttons but is one plain column. */
+main { display: block; max-width: 768px; padding: 32px 24px 0; }
+.brand { margin-bottom: 24px; }
+.brand .wordmark { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+/* the same room above and below every section, the last buttons included */
+section { padding: 24px 0; }
+section#ready { padding-top: 0; }
+h2 { margin-bottom: 16px; }
+h1 { margin: 0; font-size: clamp(40px, 9vw, 64px); font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
+.sub { margin: 16px 0 0; font-size: 20px; line-height: 28px; color: var(--text-2); }
+#how > .panel:first-of-type { padding: 24px; }
+#how .steps + .hint { margin: 16px 0 0; }
+/* three steps side by side. The one that's happening gets our red line on top, and full ink */
+.steps { margin: 24px 0 0; padding: 0; list-style-position: inside; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 176px), 1fr)); gap: 16px; font-size: 14px; line-height: 20px; color: var(--text-2); }
+.steps li { padding-top: 12px; border-top: 2px solid var(--line); text-wrap: pretty; }
+.steps li::marker { font-weight: 700; font-variant-numeric: tabular-nums; }
+.steps li[aria-current] { border-top-color: var(--accent); color: var(--fg); }
+@media (forced-colors: active) { .steps li[aria-current] { border-top-color: Highlight; } }
+/* two short boxes, then the long one across both */
+.good-to-know { color: var(--text-2); font-size: 14px; line-height: 20px; }
+.good-to-know h3 { color: var(--fg); }
+.good-to-know .panel:last-child { grid-column: 1 / -1; }
+.good-to-know ul { margin: 0; padding-left: 16px; }
+.good-to-know li { margin: 0 0 8px; }
+.good-to-know li:last-child { margin-bottom: 0; }
+.good-to-know li::marker { color: var(--muted); }
+.badge-sample { display: inline-block; min-width: 2.2em; padding: 0 4px; border-radius: 3px; color: #fff; font-size: 12px; line-height: 16px; font-weight: 700; text-align: center; }
+.badge-on { background: #13803f; }
+.badge-off { background: #5f5f6e; }
+/* The demo button comes first in the page (so Tab goes on into the overlay) and is shown
+   under the stage, as wide as it is (owner, 2026-12-26). In a low window the stage gives up
+   height so that both are in view, and in one too low for both the button goes on top. While the demo runs it is only greyed, so neither the page nor the keyboard loses its place. */
+.demo-frame { display: flex; flex-direction: column; align-items: flex-start; }
+.demo-frame > .btn { order: 1; justify-content: center; width: 100%; min-height: 56px; margin-top: 8px; font-size: 16px; }
+.demo-frame > .btn[aria-disabled] { opacity: 0.6; cursor: default; }
+.stage { position: relative; width: 100%; height: clamp(216px, calc(100vh - 448px), 400px); overflow: hidden; background: #1a1a22; color: #fff; border: 1px solid var(--line-strong); border-radius: 4px; }
+.fake-video { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; text-align: center; background: #0b0b10; color: #c4c4d0; }
+.fake-ad { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 16px 12%; text-align: center; font-weight: 700; font-size: clamp(16px, 3vw, 20px); line-height: 1.2; text-wrap: balance; }
+.fake-ad small { font-size: 14px; font-weight: 400; color: #b9b9c8; }
+#demo-note { max-width: none; margin: 8px 0 0; }
+#no-refresh { margin-top: 16px; padding: 24px; }
+#no-refresh .btn { flex: none; }
+main > .buttons { margin: 0; padding: 24px 0; }
+main > .buttons .btn { padding: 0 24px; }
+#close-tab { background: var(--fg); border-color: var(--fg); color: var(--bg); }
+#close-tab:hover { background: var(--text-2); border-color: var(--text-2); }
+/* a laptop: less air at the top, so the cover's words still fit in the stage */
+@media (max-height: 700px) {
+  main { padding-top: 24px; }
+  .brand { margin-bottom: 16px; }
+  h1 { font-size: clamp(40px, 9vw, 48px); }
+  section, main > .buttons { padding: 16px 0; }
+  /* the button stays under it and in view: a shorter ad, never a button that jumps (below 208 the cover's words reach its button) */
+  .stage { height: clamp(208px, calc(100vh - 376px), 400px); }
+}
+@media (max-height: 600px) { main { padding-top: 16px; } .brand { margin-bottom: 8px; } }
+/* a phone-sized window: the stage keeps the shape of a video */
+@media (max-width: 560px) { .stage { height: auto; aspect-ratio: 16 / 9; } }
+/* the same inset as the boxes below it */
+@media (max-width: 480px) { #how > .panel:first-of-type, #no-refresh { padding: 16px; } }

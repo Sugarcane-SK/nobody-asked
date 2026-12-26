@@ -1,0 +1,86 @@
+# What changed, version by version
+
+The newest is at the top. Everything before 0.16.0 was private: one person used it, and it changed several times a day. It's here for anyone who enjoys watching a thing go wrong in small steps. The longer story is in [docs/story.md](docs/story.md).
+
+## 0.16.0, 26 December 2026
+
+**The first public version.**
+
+What you'll notice:
+
+- The popup, Settings and the welcome page are light when you first open them. Dark is one click away, in Settings.
+- If you're typing when an ad shows, that ad is only muted and covered. Typing a search used to hold the refresh off for ten seconds, and then it went ahead anyway. Your search was none of its business.
+- Settings asks before another set of jokes replaces the one you wrote. Yours might be the good ones.
+- "Play the demo" is in view on a small laptop, and it's as wide as the pretend ad.
+- The name is now "Nobody Asked", with capitals, everywhere except the receipt. The receipt keeps all of it in capitals, like a till.
+- Settings, the popup and the welcome page have even gaps, and small text that's easier to read. "How it behaves" in Settings is now called "What It Does". The arrows in the drop-downs no longer lean on the edge. The boxes for writing your own lines have lost the little handle in the corner, because you can just scroll.
+- Settings shows one page at a time, and the menu at the side takes you between them. It used to be one very long page, and finding the dark look meant walking past everything else. The Back button works too.
+- Everything in Settings comes in boxes, with what matters most at the top. In dark, the boxes stand out from the page and the small text is easier to read.
+- The popup is a single slip. It says whether it's working first, then your numbers, then the one button you might want.
+- Dodge History has a box for each day, with how many ads turned up that day. There's a chart too, for anyone who wondered how many ads had to be told twice.
+- On the welcome page, the three steps light up as the demo plays them.
+- The keyboard no longer lands on the main switch when "Let this one play" goes away.
+- The three stats pictures have been tidied up. The gaps are even and the edges line up. On Classic, "ads dodged" now sits beside the number, and the other figures stand in a row under it.
+- On the Classic picture, the name is no longer all in capitals.
+- We went through every line again and took out anything that sounded like a phone menu, a help desk or a self-checkout. A few dozen jokes were rewritten on the way.
+- The install guides are clearer, and written for anybody.
+
+What you won't notice, though it matters:
+
+- An ad that ran out before the refreshed page arrived is no longer counted as dodged. It wasn't.
+- An ad that came back just after a dodge is counted the same way everywhere.
+- If an ad survives a refresh and ends up covered, it now counts as one we didn't dodge. So does an ad you left behind after a refresh. The history used to leave these out, and claim it had got rid of every one.
+- A dodge leaves far fewer rows in your browser's history.
+- The browser itself now stops the popup, Settings and the welcome page from contacting anything.
+- Ad lengths in the log are shown and exported to a tenth of a second.
+- If our own check on the page keeps breaking, the cover and the mute now let go after a few seconds. Before, they'd have stayed until you pressed the button.
+- If your settings can't be read, the popup and Settings say so, instead of showing an empty page.
+- The licence comes with every download.
+- Every download is opened again and checked, file by file, before it's saved.
+
+## 0.15, 24 and 25 December: the look, the words and the jokes
+
+- **0.15.8** Nothing sounds like a bot any more. 90 lines were rewritten, and the log of ads became a diary.
+- **0.15.7** A new receipt picture, with a red tear-off stub and a barcode that says NOBODY ASKED.
+- **0.15.6** On a very small player the joke no longer runs into the button.
+- **0.15.5** 64 new jokes, and none comes back before the others have had a turn. The page waits while the keyboard is on "Let this one play".
+- **0.15.4** Eight things used to work without telling you. Now they tell you.
+- **0.15.3** A setting for light or dark. The receipt got its torn top edge back.
+- **0.15.2** Opening another tab during an ad no longer stalls it.
+- **0.15.1** Scrolling down a little no longer means the ad stays. It's only covered while less than half of the video is in view, and the cover now says why.
+- **0.15.0** The receipt picture was redrawn, with the number of ads as the headline. It also lost its top edge, which nobody noticed until the next day.
+
+## 0.14, 18 to 24 December: every way in we could think of
+
+- **0.14.9** Small things from the design reviews: clearer names, and better words for screen readers.
+- **0.14.8** Seven faults found by five reviews. Jokes no longer claim an ad was "deleted".
+- **0.14.7** The gap around YouTube's Skip button follows the button's own rounded shape, so the ad can't peep out at the corners.
+- **0.14.6** If you've scrolled down to the comments, the ad is covered and you keep your place.
+- **0.14.5** The big one. The end of a video no longer plays twice. A refresh won't cost you a queue, a shuffled playlist, a comment you're writing or picture in picture.
+- **0.14.4** After 40 refreshes the ad stays muted and covered. Before this, it was allowed to play.
+- **0.14.3** The cover no longer lifts for a moment in the middle of an ad.
+- **0.14.2** If you've scrolled down, an ad after the end of a video is covered instead of refreshed.
+- **0.14.1** Ads after the end of a video are dealt with too, along with several other ways an ad could slip through.
+- **0.14.0** The page waits until you've had time to read the joke, 3 to 5 seconds.
+
+## 0.13, 14 to 18 December: getting the timing right
+
+- **0.13.13** The small box goes straight from "checking" to "dodged", with no gap.
+- **0.13.11 and 0.13.12** The ad stays silent. The sound was being switched back on a tenth of a second after we had muted it.
+- **0.13.10** The popup marks round numbers with one dry line: 10 ads, 25, 50 and so on.
+- **0.13.8 and 0.13.9** You can choose how long it waits. The boxes stay as long as they take to read.
+- **0.13.7** Ads in private windows aren't counted, unless you ask for it in Chrome.
+- **0.13.6** Six fixes from a review.
+- **0.13.5** In full screen the ad is covered, so you aren't thrown out of it.
+- **0.13.4** A hunt through all of the code, and a long list of fixes: sound left off, places lost, counts that drifted.
+- **0.13.1 to 0.13.3** The wait before a refresh was cut, step by step, to nothing. This was a mistake. See 0.14.0.
+- **0.13.0** Firefox. "Mute and cover", which never refreshes. No refresh while you're typing.
+
+## 0.2 to 0.12, 12 to 14 December: the first weekend
+
+- **0.11 and 0.12** Fixes from reviews, new colours inside the same look, and a button to share the picture.
+- **0.6 to 0.10** Six sets of jokes, three designs for the stats picture, "Report a problem", and the receipt look.
+- **0.5** The toolbar popup.
+- **0.4** A log of your ads, kept on your computer. Colours that are easier to read.
+- **0.3** The welcome page, the icon and the badge.
+- **0.2** The first one that worked: spot the ad, mute it, cover it, refresh, carry on.

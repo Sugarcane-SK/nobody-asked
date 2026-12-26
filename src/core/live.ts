@@ -1,0 +1,86 @@
+// What the toolbar popup needs to know about the page, and how the popup talks back. Everything
+// goes through chrome.storage.local, so no extra permission and no tab access are needed.
+//
+//   live    the page script publishes "an episode is in progress" (phase and refresh count). It is
+//           small, overwritten rather than logged, and expires on its own if the tab goes away.
+//   skipNext a one-shot flag: the popup asks for the NEXT ad to be left alone.
+//   command  a one-off request from the popup to the page ("let this one play").
+
+import type { Phase } from './state-machine';
+
+export interface LiveStatus {
+  phase: Phase;
+  /** Refreshes done so far in the current episode. */
+  reloads: number;
+  /** Wall-clock time (ms) of the last update. */
+  at: number;
+}
+
+/** A status older than this is treated as gone (a closed tab never says goodbye). */
+export const LIVE_FRESH_MS = 20_000;
+/** While an episode runs, the page repeats its status this often so it stays fresh. */
+export const HEARTBEAT_MS = 5_000;
+
+const PHASES: readonly string[] = ['idle', 'dodging', 'awaiting', 'letting-play', 'covering'];
+const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+
+/** Lenient parse of whatever is in storage. */
+export function parseLive(raw: unknown): LiveStatus | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const o = raw as Record<string, unknown>;
+  if (typeof o['phase'] !== 'string' || !PHASES.includes(o['phase'])) return null;
+  if (!isNum(o['reloads']) || o['reloads'] < 0 || o['reloads'] > 1000) return null;
+  if (!isNum(o['at']) || o['at'] <= 0) return null;
+  return { phase: o['phase'] as Phase, reloads: Math.floor(o['reloads']), at: o['at'] };
+}
+
+/** Is an episode genuinely in progress right now, as far as we can tell? */
+export function isLive(status: LiveStatus | null, now: number): status is LiveStatus {
+  return status !== null && status.phase !== 'idle' && now - status.at <= LIVE_FRESH_MS && now >= status.at - 2000;
+}
+
+/**
+ * What the page should publish next, or null for "nothing to say". It publishes when the phase or
+ * refresh count changes, repeats as a heartbeat while an episode runs, and says "idle" once when
+ * one ends. It never publishes while nothing has happened.
+ */
+export function nextLive(
+  prev: LiveStatus | null,
+  state: { phase: Phase; reloads: number },
+  now: number,
+): LiveStatus | null {
+  const changed = prev === null ? state.phase !== 'idle' : prev.phase !== state.phase || prev.reloads !== state.reloads;
+  // (a status dated after now means the clock was set back: say it again, or it reads as stale)
+  const heartbeat = state.phase !== 'idle' && prev !== null && (now - prev.at >= HEARTBEAT_MS || now < prev.at);
+  if (!changed && !heartbeat) return null;
+  return { phase: state.phase, reloads: state.reloads, at: now };
+}
+
+// ---- commands from the popup ----
+
+export interface Command {
+  kind: 'let-it-play';
+  /** When it was issued (ms). Old commands are ignored. */
+  at: number;
+}
+
+export const COMMAND_MAX_AGE_MS = 10_000;
+
+export function parseCommand(raw: unknown): Command | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const o = raw as Record<string, unknown>;
+  if (o['kind'] !== 'let-it-play' || !isNum(o['at']) || o['at'] <= 0) return null;
+  return { kind: 'let-it-play', at: o['at'] };
+}
+
+/** A command is acted on only while it is fresh, so a stale one never fires on a later page load. */
+export function isCommandFresh(command: Command | null, now: number): command is Command {
+  return command !== null && now - command.at <= COMMAND_MAX_AGE_MS && now >= command.at - 2000;
+}
+
+/**
+ * "Let the next ad play" is stored as the time it was pressed and runs out after half an hour: one pressed and
+ * forgotten used to let an ad through days later, in any tab. (The plain `true` older versions stored counts as run out.)
+ */
+export const SKIP_MAX_AGE_MS = 30 * 60_000;
+export const parseFlag = (raw: unknown, now: number): boolean => isNum(raw) && now - raw <= SKIP_MAX_AGE_MS && now >= raw - 2000;

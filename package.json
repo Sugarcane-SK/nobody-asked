@@ -1,0 +1,27 @@
+{
+  "name": "nobody-asked",
+  "version": "0.16.0",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "engines": {
+    "node": "^24.15.0 || >=26"
+  },
+  "description": "A browser extension that mutes YouTube ads, covers them with a dry remark and refreshes the page until they are gone.",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "build": "node build.mjs",
+    "package": "npm run verify && node scripts/package.mjs",
+    "verify": "node scripts/verify.mjs",
+    "smoke:firefox": "node scripts/smoke/firefox.mjs",
+    "smoke:fullscreen": "node scripts/smoke/fullscreen.mjs"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.3.10",
+    "esbuild": "^0.28.2",
+    "jsdom": "^31.2.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
