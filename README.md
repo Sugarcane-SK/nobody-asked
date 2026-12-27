@@ -98,7 +98,7 @@ Would you like to help? [CONTRIBUTING.md](CONTRIBUTING.md) says how, and what we
 
 One person had the idea, made the decisions and tried it on real ads. [Claude](https://claude.com), Anthropic's AI, wrote most of the code, the tests and the words, and reviewed them too. "We" in these papers means that person and the AI.
 
-Nobody else has reviewed it yet. If you do, please tell us what you find.
+Another AI has reviewed it four times and found six mistakes, all fixed since. As far as we know, no other person has looked through the code yet. If you do, please tell us what you find.
 
 ## Licence
 
