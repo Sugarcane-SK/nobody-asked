@@ -4,6 +4,9 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MILESTONE_LINES, milestoneLine } from '../src/core/milestones';
 import { DEFAULT_PACK } from '../src/core/roasts';
+import { popupView } from '../src/core/popup-model';
+import { DEFAULT_SETTINGS } from '../src/core/settings';
+import { EMPTY_STATS } from '../src/core/stats';
 import { KEYS, memoryStore } from '../src/core/storage';
 import { mountOptions } from '../src/options/page';
 import { mountPopup } from '../src/popup/page';
@@ -177,8 +180,13 @@ describe('popup: red is for the thing you came for', () => {
 // Found by ourselves the same day: Chrome cuts a popup off at 600 px, and nine of its states were taller. The heights are
 // measured in a real browser by combinations/look.mjs; this keeps what made them fit.
 describe('the popup fits in the 600 px that Chrome gives it', () => {
+  it('an armed button says it in one line, with the longest time of day too', () => {
+    const label = popupView(DEFAULT_SETTINGS, { ...EMPTY_STATS, dodged: 3 }, null, true, 1000, true, '12:22 AM').skipNext.label;
+    expect(label).toBe('One ad gets in, until 12:22 AM. Undo');
+    expect(label.length).toBeLessThanOrEqual(37);
+  });
   it('a round number is said on one line, also past a thousand', () => {
-    for (let i = 0; i < MILESTONE_LINES.length; i++) expect(milestoneLine(1234, () => i / MILESTONE_LINES.length).length).toBeLessThanOrEqual(46);
+    for (let i = 0; i < MILESTONE_LINES.length; i++) expect(milestoneLine(1234, () => i / MILESTONE_LINES.length).length).toBeLessThanOrEqual(45);
   });
   it('over a private window: a shorter message, and the round number waits for another time', async () => {
     const store = memoryStore({ [KEYS.stats]: { ...stats, dodged: 77 } });
@@ -293,6 +301,107 @@ describe('what the reviewers of this version found', () => {
     expect(await small({})).toContain("In full screen it doesn't refresh");
     expect(await small({ inFullScreen: 'refresh' })).not.toContain('In full screen');
     expect(await small({ mode: 'cover' })).not.toContain('In full screen');
+  });
+});
+
+// The same reviewer on 0.17.0, 28 December 2026: 601 px on a computer with a wider typeface, and Save 2,000 px below the first joke
+describe('0.17.1: Save stays in view', () => {
+  const css = readFileSync('src/options/options.css', 'utf8');
+  /** jsdom has no layout: this bar is 72 px tall, or 120 with a joke in it. */
+  const measured = (): void => {
+    $('save-bar').style.position = 'sticky'; // (nor does it read the stylesheet)
+    Object.defineProperty($('save-bar'), 'offsetHeight', { configurable: true, get: () => ($('preview').textContent === '' ? 72 : 120) });
+    Object.defineProperty(document.documentElement, 'clientHeight', { configurable: true, value: 600 });
+    $('save-bar').getBoundingClientRect = () => ({ top: bottomAt - $('save-bar').offsetHeight, bottom: bottomAt }) as DOMRect;
+  };
+  let bottomAt = 600; // at the bottom of the window
+  const lift = (): string => document.documentElement.style.getPropertyValue('--lift');
+  const room = (): string => document.documentElement.style.getPropertyValue('--bar');
+  const open = async (): Promise<void> => {
+    await options();
+    measured();
+    document.querySelector<HTMLElement>('.side a[href="#roasts"]')?.click();
+    $<HTMLDetailsElement>('editor').open = true;
+    $('editor').dispatchEvent(new Event('toggle'));
+  };
+  it('Save and Preview are in a bar at the end of the editor, and Export stays above it', async () => {
+    await open();
+    expect($('editor').lastElementChild).toBe($('save-bar'));
+    expect([...$('save-bar').querySelectorAll('button')].map((b) => b.id)).toEqual(['save-pack', 'preview-line']);
+    expect(before($('gaveUp'), $('export-pack')) && before($('export-pack'), $('save-bar'))).toBe(true);
+    expect(css).toMatch(/\.save-bar \{[^}]*position: sticky;[^}]*bottom: 0;/);
+    // in a very low window (or zoomed a long way in) it would take the room to write in
+    expect(css).toMatch(/@media \(max-height: 480px\) \{ \.save-bar \{ position: static; \} \}/);
+  });
+  it('a previewed joke shows in the bar, wherever it was pressed, and goes when something is changed', async () => {
+    await open();
+    expect($('preview').textContent).toBe('');
+    $('preview-line').click();
+    expect($('save-bar').contains($('preview'))).toBe(true);
+    expect($('preview').textContent).not.toBe('');
+    $('cleared').dispatchEvent(new Event('input', { bubbles: true }));
+    expect($('preview').textContent).toBe('');
+    $('preview-line').click();
+    $('start-edgy').click();
+    expect($('preview').textContent).toBe('');
+  });
+  it('the page keeps as much room as the bar takes, for messages and for the box in use, and only while it is there', async () => {
+    await open();
+    expect(room()).toBe('72px');
+    $('preview-line').click();
+    expect(room()).toBe('120px');
+    document.querySelector<HTMLElement>('.side a[href="#history"]')?.click();
+    expect(room()).toBe('0px');
+    document.querySelector<HTMLElement>('.side a[href="#roasts"]')?.click();
+    expect(room()).toBe('120px');
+    $<HTMLDetailsElement>('editor').open = false;
+    $('editor').dispatchEvent(new Event('toggle'));
+    expect(room()).toBe('0px');
+    expect(css).toMatch(/html \{ scroll-padding-bottom: calc\(24px \+ var\(--bar, 0px\) \+ var\(--msg, 0px\)\); \}/);
+  });
+  it('and for a message, which could lie on the very row it is about', async () => {
+    await open();
+    const msg = (): string => document.documentElement.style.getPropertyValue('--msg');
+    Object.defineProperty($('status'), 'offsetHeight', { configurable: true, value: 44 });
+    const box = $<HTMLTextAreaElement>('cleared');
+    box.value = '';
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+    let when = '';
+    box.focus = () => { when = msg(); }; // the room has to be there before the page scrolls to the box
+    $('save-pack').click();
+    await vi.waitFor(() => expect(when).toBe('60px'));
+    document.querySelector<HTMLElement>('.status-close')?.click();
+    expect(msg()).toBe('0px');
+  });
+  it('the button stays under the pointer when the joke comes in above it', async () => {
+    await open();
+    const moved = vi.spyOn(window, 'scrollBy').mockImplementation(() => {});
+    $('preview-line').getBoundingClientRect = () => ({ top: $('preview').textContent === '' ? 300 : 372 }) as DOMRect;
+    $('preview-line').click();
+    expect(moved).toHaveBeenCalledWith(0, 72);
+    $('preview-line').click(); // another joke, as tall: nothing moves
+    expect(moved).toHaveBeenCalledTimes(1);
+    moved.mockRestore();
+  });
+  it('a joke goes from the bar with the group it was in', async () => {
+    await open();
+    $('preview-line').click();
+    $('remove-tier-1').click();
+    expect($('preview').textContent).toBe('');
+  });
+  it('in a very low window the joke is shown whole', () => {
+    expect(css.indexOf('@media (max-height: 480px) { .preview { max-height: none; } }')).toBeGreaterThan(css.indexOf('\n.preview {'));
+  });
+  it('a message goes over the bar only while the two would meet', async () => {
+    bottomAt = 600;
+    await open();
+    expect(lift()).toBe('72px');
+    const scrolledTo = (y: number): string => { bottomAt = y; window.dispatchEvent(new Event('scroll')); return lift(); };
+    expect(scrolledTo(560)).toBe('112px'); // coming loose, near the end of the page
+    expect(scrolledTo(400)).toBe('0px'); // well above it
+    expect(scrolledTo(900)).toBe('0px'); // not in sight yet
+    bottomAt = 600;
+    expect(css).toMatch(/\.status \{[^}]*bottom: calc\(16px \+ var\(--lift, 0px\)\);/);
   });
 });
 

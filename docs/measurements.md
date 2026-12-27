@@ -36,7 +36,7 @@ Many ads can be skipped by hand after 5 seconds. The log doesn't say which. So n
 
 ## This version
 
-**0.16.1 to 0.17.0 haven't met a real ad yet.** They fix mistakes and tidy the pages, and refresh exactly as 0.16.0 did.
+**We have no numbers for 0.16.1 to 0.17.1.** They fix mistakes and tidy the pages, and refresh exactly as 0.16.0 did. On 28 December the person who makes this watched one of them dodge real ads, some in the middle of a video. That was in a private window, where nothing is counted, so it isn't in any table here. 0.17.1 itself came out after that.
 
 **0.16.0 met three**, on the evening of 26 December, in the same Chrome as above. All three played before a video, and all three went after two refreshes. The video was back after 10 to 14 seconds. They aren't in the table, and we were still making small fixes that evening, so the 0.16.0 download is a little newer than what they met.
 

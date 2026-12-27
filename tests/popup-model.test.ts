@@ -73,7 +73,7 @@ describe('popupView: an episode in progress', () => {
 describe('popupView: the one-shot "let the next ad play"', () => {
   it('shows the armed state and how to undo it', () => {
     const v = popupView(DEFAULT_SETTINGS, withDodges, null, true, NOW, true, '2:35 pm');
-    expect(v.skipNext).toEqual({ visible: true, on: true, label: 'The next ad will play if it turns up before 2:35 pm. Undo' });
+    expect(v.skipNext).toEqual({ visible: true, on: true, label: 'One ad gets in, until 2:35 pm. Undo' });
   });
 });
 

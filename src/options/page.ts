@@ -146,6 +146,7 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
     const onIt = status.contains(doc.activeElement);
     status.replaceChildren();
     status.className = 'status';
+    doc.documentElement.style.setProperty('--msg', '0px');
     if (!onIt) return;
     // the keyboard was on the cross: back to where it came from, which may be on a page that has been closed since
     if (cameFrom?.isConnected && !cameFrom.closest('[hidden]')) cameFrom.focus();
@@ -163,6 +164,8 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
     });
     status.replaceChildren(el(doc, 'span', {}, message), close);
     status.className = `status ${kind}`;
+    // room for it, before the page scrolls to the box it is about
+    doc.documentElement.style.setProperty('--msg', `${status.offsetHeight + 16}px`);
     statusTimer = setTimeout(clearStatus, STATUS_MS[kind]);
   };
   /** Run a save or click handler; a storage failure is shown to the user, never swallowed. */
@@ -882,6 +885,18 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
     return tiersBox.querySelector<HTMLElement>('input');
   };
 
+  /** The bar with Save in it lies over the end of the page: messages, and the box somebody is in, have to stay clear of it. */
+  const placeBar = (): void => {
+    const bar = doc.getElementById('save-bar');
+    const there = bar !== null && editor.open && !roasts.hasAttribute('hidden') && doc.defaultView?.getComputedStyle(bar).position !== 'static';
+    const page = doc.documentElement;
+    page.style.setProperty('--bar', `${there ? bar.offsetHeight : 0}px`);
+    // near the end of the page the bar is back in its own place, above the bottom of the window. A message goes over it only while the two would meet
+    const { top, bottom } = there ? bar.getBoundingClientRect() : { top: Infinity, bottom: Infinity };
+    const height = page.clientHeight;
+    page.style.setProperty('--lift', `${top < height && height - bottom < 80 ? Math.round(height - top) : 0}px`);
+  };
+
   const tiersBox = el(doc, 'div', { id: 'tiers' });
   // made before the tiers are first drawn, so it can be switched off at the limit from the start
   const addTier = button('add-tier', 'Add a group', () => {
@@ -907,6 +922,7 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
       });
       const remove = button(`remove-tier-${i}`, 'Remove group', () => {
         // the first group is for a new ad, so whichever comes first starts at 0
+        showPreview(''); // it may have been one of these
         form = { ...form, spotted: form.spotted.filter((_, j) => j !== i).map((t, j) => (j === 0 ? { ...t, from: '0' } : t)) };
         renderTiers();
         addTier.focus();
@@ -939,6 +955,7 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
 
   /** Push the current `form` into every editor control (after loading a pack). */
   const syncEditor = (): void => {
+    showPreview('');
     nameInput.value = form.name;
     renderTiers();
     for (const id of ['checking', 'cleared', 'gaveUp'] as const) {
@@ -1011,7 +1028,12 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
     setStatus(`"${pack.name}" is in the editor. Change what you like, then press Save pack.`);
   };
 
-  const preview = el(doc, 'div', { id: 'preview', class: 'preview', role: 'status' }, '"Preview a line" shows you one as it\'ll look.');
+  // always there, so that a screen reader hears what comes into it; the joke on black lies in it only after a press
+  const preview = el(doc, 'div', { id: 'preview', role: 'status' });
+  const showPreview = (line: string): void => {
+    preview.replaceChildren(...(line === '' ? [] : [el(doc, 'div', { class: 'preview' }, line)]));
+    placeBar();
+  };
   let lastPreview: string | undefined;
 
   const editor = el(
@@ -1037,61 +1059,74 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
     listArea('checking', 'Right after a refresh, while it checks'),
     listArea('cleared', 'When the ad is gone'),
     listArea('gaveUp', 'When we give up and just cover the ad'),
-    preview,
+    el(doc, 'div', { class: 'buttons' }, button('export-pack', 'Export as file', () => {
+      const result = packFromEditor();
+      if (!result.ok) {
+        setStatus(`One thing to fix before you export it. ${result.error}`, 'error');
+        markWrong(fieldFor(result.error));
+        return;
+      }
+      deps.download('nobody-asked-pack.json', new Blob([JSON.stringify(result.pack, null, 2)], { type: 'application/json' }));
+      setStatus('Your pack is saved as a file.');
+    }, 'ghost')),
+    // in view for as long as the editor is: the first joke is 2,000 px above the end of it
     el(
       doc,
       'div',
-      { class: 'buttons' },
-      button('save-pack', 'Save pack', async () => {
-        const result = packFromEditor();
-        if (!result.ok) {
-          setStatus(result.error, 'error');
-          markWrong(fieldFor(result.error));
-          return;
-        }
-        if (unreadablePack && !deps.confirm("You still have an older pack saved that this version can't read. Replace it with the one in the editor?")) return;
-        const saved = JSON.stringify(customPack);
-        if (customPack !== null && saved !== basis && saved !== JSON.stringify(result.pack) && !deps.confirm(`This replaces your saved pack "${customPack.name}". Want a copy of the old one? Cancel, open Settings in a new tab and export it there first.`)) return;
-        const nextSettings: Settings = { ...settings, packChoice: 'custom' };
-        const typed = JSON.stringify(form); // what is being saved: more may be typed before the answer
-        const before = settings;
-        // write first, then show it: a failed save must not leave the page claiming it worked
-        settings = nextSettings;
-        const forget = expectEcho(nextSettings);
-        try {
-          await deps.store.set({ [KEYS.customPack]: result.pack, [KEYS.settings]: nextSettings });
-        } catch (err) {
-          forget();
-          settings = { ...settings, packChoice: before.packChoice };
-          throw err;
-        }
-        // (which pack is saved now, this page is told like any other, below: another tab may have saved one since)
-        basis = JSON.stringify(result.pack);
-        untouched = typed;
-        asOpened = true; // the editor holds what is saved: it may follow again
-        syncSettingsControls();
-        refreshCustomNote();
-        drawCard();
-        setStatus(`"${result.pack.name}" is saved, and you're using it now.`);
-      }, 'primary'),
-      button('preview-line', 'Preview a line', () => {
-        const lines = toLines(form.spotted.map((t) => t.lines).join('\n'));
-        lastPreview = pickLine(lines, Math.random, lastPreview);
-        preview.textContent = lastPreview === '' ? 'Write a line first.' : lastPreview;
-      }),
-      button('export-pack', 'Export as file', () => {
-        const result = packFromEditor();
-        if (!result.ok) {
-          setStatus(`One thing to fix before you export it. ${result.error}`, 'error');
-          markWrong(fieldFor(result.error));
-          return;
-        }
-        deps.download('nobody-asked-pack.json', new Blob([JSON.stringify(result.pack, null, 2)], { type: 'application/json' }));
-        setStatus('Your pack is saved as a file.');
-      }, 'ghost'),
+      { id: 'save-bar', class: 'save-bar' },
+      preview,
+      el(
+        doc,
+        'div',
+        { class: 'buttons' },
+        button('save-pack', 'Save pack', async () => {
+          const result = packFromEditor();
+          if (!result.ok) {
+            setStatus(result.error, 'error');
+            markWrong(fieldFor(result.error));
+            return;
+          }
+          if (unreadablePack && !deps.confirm("You still have an older pack saved that this version can't read. Replace it with the one in the editor?")) return;
+          const saved = JSON.stringify(customPack);
+          if (customPack !== null && saved !== basis && saved !== JSON.stringify(result.pack) && !deps.confirm(`This replaces your saved pack "${customPack.name}". Want a copy of the old one? Cancel, open Settings in a new tab and export it there first.`)) return;
+          const nextSettings: Settings = { ...settings, packChoice: 'custom' };
+          const typed = JSON.stringify(form); // what is being saved: more may be typed before the answer
+          const before = settings;
+          // write first, then show it: a failed save must not leave the page claiming it worked
+          settings = nextSettings;
+          const forget = expectEcho(nextSettings);
+          try {
+            await deps.store.set({ [KEYS.customPack]: result.pack, [KEYS.settings]: nextSettings });
+          } catch (err) {
+            forget();
+            settings = { ...settings, packChoice: before.packChoice };
+            throw err;
+          }
+          // (which pack is saved now, this page is told like any other, below: another tab may have saved one since)
+          basis = JSON.stringify(result.pack);
+          untouched = typed;
+          asOpened = true; // the editor holds what is saved: it may follow again
+          syncSettingsControls();
+          refreshCustomNote();
+          drawCard();
+          setStatus(`"${result.pack.name}" is saved, and you're using it now.`);
+        }, 'primary'),
+        button('preview-line', 'Preview a line', () => {
+          const lines = toLines(form.spotted.map((t) => t.lines).join('\n'));
+          lastPreview = pickLine(lines, Math.random, lastPreview);
+          // where the bar isn't stuck to the window, the joke would push the button out from under the pointer
+          const button = doc.getElementById('preview-line');
+          const was = button?.getBoundingClientRect().top ?? 0;
+          showPreview(lastPreview === '' ? 'Write a line first.' : lastPreview);
+          const moved = (button?.getBoundingClientRect().top ?? 0) - was;
+          if (Math.abs(moved) >= 1) doc.defaultView?.scrollBy(0, moved);
+        }),
+      ),
     ),
   );
   renderTiers();
+  editor.addEventListener('input', () => showPreview('')); // it may be the very line that is being changed
+  editor.addEventListener('toggle', () => placeBar());
 
   const roasts = section('roasts', 'Roasts', packCards, customNote, editor);
 
@@ -1343,6 +1378,7 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
       if (to !== undefined) link.setAttribute('href', `#${to[0]}`);
       name.textContent = to?.[1] ?? '';
     }
+    placeBar();
     doc.title = `${SECTIONS.find(([known]) => known === id)?.[1] ?? ''}, Nobody Asked settings`;
   };
   const view = doc.defaultView;
@@ -1370,6 +1406,8 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
   };
   nav.addEventListener('click', turnTo);
   pager.addEventListener('click', turnTo);
+  view?.addEventListener('resize', placeBar);
+  view?.addEventListener('scroll', () => { if (editor.open && nav.isConnected) placeBar(); }, { passive: true });
   if (view !== null) view.history.scrollRestoration = 'manual'; // it would remember a place on another page
   view?.addEventListener('popstate', () => {
     if (nav.isConnected) landOn(inAddress());

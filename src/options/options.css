@@ -55,6 +55,8 @@
    Text comes in 12, 14, 16, 20, 28, 48 and one 64. */
 * { box-sizing: border-box; }
 @media (prefers-reduced-motion: reduce) { .switch span, .switch span::after, .btn, .pager a { transition: none; } }
+/* as much as the bar with Save in it takes, while it's there (page.ts, placeBar), and a message above it */
+html { scroll-padding-bottom: calc(24px + var(--bar, 0px) + var(--msg, 0px)); }
 body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* the title of a page is where a screen reader starts when the page opens. It can't be pressed, so it gets no frame */
@@ -224,10 +226,15 @@ textarea { resize: none; padding: 4px 12px; line-height: 24px; font-weight: 400;
 .pack-card:has(input:checked) .in-use { visibility: visible; }
 .pack-card:has(input:checked), .pack-card:has(input:checked):hover { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .pack-card:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px; }
-details#editor[open] { padding-bottom: 24px; }
+/* Save, always in reach: it stays at the bottom of the window for as long as the editor is in view */
+.save-bar { position: sticky; bottom: 0; margin: 24px -24px 0; padding: 16px 24px; background: var(--card); border-top: 1px solid var(--line-strong); border-radius: 0 0 4px 4px; }
+.save-bar .buttons { margin: 0; }
+/* in a very low window, or zoomed a long way in, it would take the room to write in */
+@media (max-height: 480px) { .save-bar { position: static; } }
 #editor > summary + .hint { margin-top: 0; }
 details#editor summary { cursor: pointer; padding: 16px 0; font-weight: 600; }
-.preview { margin-top: 24px; padding: 32px 16px; background: #08080c; color: #fff; text-align: center; font-weight: 800; font-size: 28px; line-height: 32px; letter-spacing: -0.025em; border-radius: 4px; text-wrap: balance; }
+.preview { margin-bottom: 16px; padding: 16px; background: #08080c; color: #fff; text-align: center; font-weight: 800; font-size: 20px; line-height: 24px; letter-spacing: -0.025em; border-radius: 4px; text-wrap: balance; overflow-wrap: anywhere; max-height: 30vh; overflow: auto; }
+@media (max-height: 480px) { .preview { max-height: none; } }
 
 /* the diary: a box for each day, and in it a sentence for each ad with the time beside it */
 .view-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 32px 0 12px; }
@@ -263,7 +270,7 @@ details#editor summary { cursor: pointer; padding: 16px 0; font-weight: 600; }
 .about li + li { border-top: 1px solid var(--line); }
 #version { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
 
-.status { position: sticky; bottom: 16px; min-height: 0; margin: 0; font-weight: 600; font-size: 14px; line-height: 20px; }
+.status { position: sticky; z-index: 1; bottom: calc(16px + var(--lift, 0px)); min-height: 0; margin: 0; font-weight: 600; font-size: 14px; line-height: 20px; }
 .status:not(:empty) { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 8px 8px 16px; background: var(--card); border: 1px solid var(--line-strong); border-radius: 4px; }
 .status-close { flex: none; width: 28px; height: 28px; padding: 0; font: inherit; font-size: 20px; line-height: 1; color: var(--muted); background: transparent; border: 0; border-radius: 4px; cursor: pointer; }
 .status-close::before { content: '\00d7'; }
@@ -287,6 +294,8 @@ details#editor summary { cursor: pointer; padding: 16px 0; font-weight: 600; }
 }
 @media (max-width: 480px) {
   .panel { padding: 0 16px; }
+  .save-bar { margin: 24px -16px 0; padding: 16px; }
+  .preview { padding: 12px; font-size: 16px; line-height: 20px; }
   .pager { grid-template-columns: minmax(0, 1fr); }
   .pager .next { grid-column: 1; }
   .pair > .panel { padding: 16px; }
@@ -301,6 +310,7 @@ details#editor summary { cursor: pointer; padding: 16px 0; font-weight: 600; }
   .setting .seg { flex-direction: column; }
   .setting .seg label + label { border-left: 0; border-top: 1px solid var(--control); }
   .card-head .seg span { padding: 8px 12px; }
+  .save-bar .btn { padding: 0 12px; }
 }
 
 /* Windows high contrast paints every background the same, so what is chosen is said in its own colours */

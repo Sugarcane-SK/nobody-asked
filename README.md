@@ -47,7 +47,7 @@ For one person, so far. These are real ads in an ordinary Chrome, from 20 to 26 
 
 It spares you the ad, not the wait. Three times it took longer than the ad would have.
 
-**This version, 0.17.0, hasn't met a real ad yet.** The first public one, 0.16.0, met three. All three played before a video, and all three went after two refreshes. The versions since then fix mistakes and tidy the pages, and refresh exactly as it did. [All the numbers](docs/measurements.md) are here, along with what we haven't measured.
+**This version, 0.17.1, hasn't met a real ad yet.** The first public one, 0.16.0, met three. All three played before a video, and all three went after two refreshes. The versions since then fix mistakes and tidy the pages, and refresh exactly as it did. One of them was seen dodging real ads on 28 December, some in the middle of a video, but in a private window, where nothing is counted. [All the numbers](docs/measurements.md) are here, along with what we haven't measured.
 
 ## It tries not to be a nuisance
 
@@ -98,7 +98,7 @@ Would you like to help? [CONTRIBUTING.md](CONTRIBUTING.md) says how, and what we
 
 One person had the idea, made the decisions and tried it on real ads. [Claude](https://claude.com), Anthropic's AI, wrote most of the code, the tests and the words, and reviewed them too. "We" in these papers means that person and the AI.
 
-Another AI has reviewed it five times: four times for faults, which turned up six, all fixed since, and once for how it looks. As far as we know, no other person has looked through the code yet. If you do, please tell us what you find.
+Another AI has reviewed it five times: four times for faults, which turned up six, all fixed since, and once for how it looks, with a second look after that. As far as we know, no other person has looked through the code yet. If you do, please tell us what you find.
 
 ## Licence
 

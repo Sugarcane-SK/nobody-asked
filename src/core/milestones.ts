@@ -40,7 +40,7 @@ export const MILESTONE_LINES: readonly string[] = [
   "That's {n} gone. An advertiser is sulking.",
   "That's {n} gone. Do carry on.",
   "That's {n} gone. Still nobody asked.",
-  "That's {n} gone. YouTube remains optimistic.",
+  "That's {n} gone. YouTube lives in hope.",
 ];
 
 /** With the real count: by the time the popup is opened there may be a few more than the round number. */

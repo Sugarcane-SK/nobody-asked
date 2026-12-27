@@ -2,6 +2,15 @@
 
 The newest is at the top. Everything before 0.16.0 was private: one person used it, and it changed several times a day. It's here for anyone who enjoys watching a thing go wrong in small steps. The longer story is in [docs/story.md](docs/story.md).
 
+## 0.17.1, 28 December 2026
+
+The same reviewer, same day. Three small things, and we've done two of them.
+
+- **"Save pack" stays in view while you write your own jokes.** It used to be about 2,000 pixels below the first one. "Preview a line" shows its joke right there too.
+- **The popup fits with other typefaces as well.** We'd measured it with ours. On the reviewer's computer it came out one pixel too tall, and once we knew where to look we found a state that was worse. The button now says "One ad gets in, until 2:22 am. Undo", and one joke is shorter.
+
+The third was a bigger picture of the receipt in very narrow windows. "Download image" gives you that.
+
 ## 0.17.0, 28 December 2026
 
 The same reviewer again, this time on how it looks. Then we were asked how many more faults we were going to let other people find, which was fair. So this time we went through every page ourselves, in every state, before letting it out.

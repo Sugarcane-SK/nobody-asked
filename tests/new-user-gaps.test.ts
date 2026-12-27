@@ -115,7 +115,7 @@ describe('4. "Let the next ad play" says when it runs out', () => {
     $('skip-next').click();
     const until = new Date(2026, 11, 25, 14, 35, 0);
     const time = until.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-    expect($('skip-next').textContent).toBe(`The next ad will play if it turns up before ${time}. Undo`);
+    expect($('skip-next').textContent).toBe(`One ad gets in, until ${time}. Undo`);
     expect(parseFlag(store.data[KEYS.skipNext], until.getTime())).toBe(true);
     expect(parseFlag(store.data[KEYS.skipNext], until.getTime() + 1)).toBe(false);
     expect(SKIP_MAX_AGE_MS).toBe(30 * 60_000);

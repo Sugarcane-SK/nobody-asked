@@ -72,7 +72,7 @@ describe('popup: ready (has history)', () => {
     expect(text('skip-next')).toBe('Let the next ad play');
     $('skip-next').click();
     await vi.waitFor(() => expect(store.data[KEYS.skipNext]).toBeTypeOf('number'));
-    expect(text('skip-next')).toMatch(/^The next ad will play if it turns up before .+\. Undo$/);
+    expect(text('skip-next')).toMatch(/^One ad gets in, until .+\. Undo$/);
     // the words carry the state; "pressed" on top of them would be read as "Undo, pressed"
     expect($('skip-next').hasAttribute('aria-pressed')).toBe(false);
     expect($('skip-next').classList.contains('on')).toBe(true);
@@ -84,7 +84,7 @@ describe('popup: ready (has history)', () => {
 
   it('shows an already-armed flag from storage', async () => {
     await mount({ [KEYS.stats]: STATS, [KEYS.skipNext]: 1_000_000 });
-    expect(text('skip-next')).toMatch(/^The next ad will play if it turns up before .+\. Undo$/);
+    expect(text('skip-next')).toMatch(/^One ad gets in, until .+\. Undo$/);
   });
 
   it('keeps keyboard focus on the control you just used', async () => {

@@ -267,7 +267,7 @@ describe('the popup line', () => {
     expect(line({ phase: 'dodging', reloads: 1, at: 900 })).toBe("It's dodging an ad. Second go.");
     expect(line({ phase: 'awaiting', reloads: 1, at: 900 })).toBe("That's one refresh. Is it gone?");
     expect(line({ phase: 'covering', reloads: 0, at: 900 })).toBe("There's an ad, muted and covered.");
-    expect(popupView(DEFAULT_SETTINGS, stats, null, true, 1000, true, '14:30').skipNext.label).toBe('The next ad will play if it turns up before 14:30. Undo');
+    expect(popupView(DEFAULT_SETTINGS, stats, null, true, 1000, true, '14:30').skipNext.label).toBe('One ad gets in, until 14:30. Undo');
   });
 });
 

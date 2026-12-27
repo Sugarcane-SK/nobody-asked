@@ -111,7 +111,7 @@ export function popupView(
       // offered from the first run: the welcome page and the guides tell a new viewer to press it
       visible: true,
       on: skipNext,
-      label: skipNext ? `The next ad will play${skipUntil === '' ? '' : ` if it turns up before ${skipUntil}`}. Undo` : 'Let the next ad play',
+      label: skipNext ? `One ad gets in${skipUntil === '' ? '' : `, until ${skipUntil}`}. Undo` : 'Let the next ad play',
     },
     showFirstRun: nothingYet,
     dimmed: false,

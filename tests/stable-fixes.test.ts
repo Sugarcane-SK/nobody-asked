@@ -118,7 +118,7 @@ describe('the popup, while the page refreshes', () => {
     await vi.waitFor(() => expect(document.getElementById('let-this-play')).not.toBeNull());
     expect(document.activeElement?.id).toBe('enabled');
   });
-  it('shows "The next ad will play" as a choice, not in the colour of an error', () => {
+  it('shows "One ad gets in" as a choice, not in the colour of an error', () => {
     const css = readFileSync('src/popup/popup.css', 'utf8');
     const rule = /\.btn\.ghost\.on \{([^}]*)\}/.exec(css)?.[1] ?? '';
     expect(rule).toContain('border-color');
