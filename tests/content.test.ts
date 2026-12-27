@@ -6,6 +6,7 @@
 // the popup actually reach the engine.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createSkipDesk, type SkipRequest } from '../src/core/skip-desk';
 import { KEYS } from '../src/core/storage';
 
 type Changes = Record<string, { newValue?: unknown }>;
@@ -23,12 +24,12 @@ function stubChrome(initial: Record<string, unknown> = {}) {
     for (const l of listeners) l(changes, 'local');
     return Promise.resolve();
   };
+  const get = (keys: readonly string[]): Promise<Record<string, unknown>> => Promise.resolve(Object.fromEntries(keys.filter((k) => k in data).map((k) => [k, data[k]])));
+  const desk = createSkipDesk({ get, set }); // the background script's part
   vi.stubGlobal('chrome', {
+    runtime: { sendMessage: (request: SkipRequest) => desk(request) },
     storage: {
-      local: {
-        get: (keys: string[]) => Promise.resolve(Object.fromEntries(keys.filter((k) => k in data).map((k) => [k, data[k]]))),
-        set,
-      },
+      local: { get, set },
       onChanged: {
         addListener: (f: (c: Changes, a: string) => void) => listeners.add(f),
         removeListener: (f: (c: Changes, a: string) => void) => listeners.delete(f),

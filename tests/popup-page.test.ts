@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BUILT_IN_PACKS, DEFAULT_PACK } from '../src/core/roasts';
 import { MILESTONE_KEY } from '../src/core/milestones';
+import { UNDONE } from '../src/core/skip-desk';
 import { KEYS, memoryStore } from '../src/core/storage';
 import { mountPopup, type PopupDeps } from '../src/popup/page';
 
@@ -76,7 +77,8 @@ describe('popup: ready (has history)', () => {
     expect($('skip-next').hasAttribute('aria-pressed')).toBe(false);
     expect($('skip-next').classList.contains('on')).toBe(true);
     $('skip-next').click();
-    await vi.waitFor(() => expect(store.data[KEYS.skipNext]).toBe(false));
+    // not `false`: that is what a page leaves behind that has taken it, and may still give it back
+    await vi.waitFor(() => expect(store.data[KEYS.skipNext]).toBe(UNDONE));
     expect(text('skip-next')).toBe('Let the next ad play');
   });
 
@@ -593,20 +595,61 @@ describe('popup over a private window', () => {
     await vi.advanceTimersByTimeAsync(1000);
     expect(text('status')).toBe("It's on, but not in this tab. If this is YouTube, refresh the page.");
   });
-  it('a browser that never answers does not keep the popup blank', async () => {
-    const opening = mount({ [KEYS.stats]: STATS, [KEYS.settings]: SETTINGS }, { isPrivate: () => new Promise<boolean>(() => {}) });
+  // Until 0.16.3 "not known yet" counted as an ordinary window, and the button then spoke for one (a review, 27 December 2026).
+  const NOT_KNOWN = "It's on.";
+  const slowly = async (isPrivate: () => Promise<boolean>, initial: Record<string, unknown> = {}) => {
+    const opening = mount({ [KEYS.stats]: STATS, [KEYS.settings]: SETTINGS, ...initial }, { isPrivate });
     await vi.advanceTimersByTimeAsync(400);
-    await opening;
-    expect(text('status')).toBe("It's on, with nothing to dodge.");
+    return opening;
+  };
+  it('a browser that never answers does not keep the popup blank, and no ad is offered', async () => {
+    const { store } = await slowly(() => new Promise<boolean>(() => {}), { [KEYS.live]: OTHERS_AD });
+    expect(text('status')).toBe(NOT_KNOWN);
+    await store.set({ [KEYS.live]: { ...OTHERS_AD, reloads: 1 } });
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(text('status')).toBe(NOT_KNOWN);
+    expect(maybe('let-this-play')).toBeNull();
+    expect(text('skip-next')).toBe('Let the next ad play');
+    expect(text('count')).toBe('7');
   });
-  it('a late yes still counts', async () => {
-    const opening = mount({ [KEYS.stats]: STATS, [KEYS.settings]: SETTINGS, [KEYS.live]: OTHERS_AD }, { isPrivate: () => new Promise((r) => setTimeout(r, 900, true)) });
-    await vi.advanceTimersByTimeAsync(400);
-    await opening;
-    expect(text('status')).not.toBe(QUIET);
+  it('a late yes: no ad is offered before it either', async () => {
+    await slowly(() => new Promise((r) => setTimeout(r, 900, true)), { [KEYS.live]: OTHERS_AD });
+    expect(text('status')).toBe(NOT_KNOWN);
+    expect(maybe('let-this-play')).toBeNull();
     await vi.advanceTimersByTimeAsync(600);
     expect(text('status')).toBe(QUIET);
     expect(maybe('let-this-play')).toBeNull();
+  });
+  it('a late no: from then on the ad is offered as usual', async () => {
+    await slowly(() => new Promise((r) => setTimeout(r, 900, false)), { [KEYS.live]: OTHERS_AD });
+    expect(maybe('let-this-play')).toBeNull();
+    await vi.advanceTimersByTimeAsync(600);
+    expect(text('status')).toBe("There's an ad, muted and covered.");
+    expect(maybe('let-this-play')).not.toBeNull();
+  });
+  it('an ad turning up takes "Let the next ad play" away: the keyboard is not left on the main switch', async () => {
+    await slowly(() => new Promise((r) => setTimeout(r, 900, false)), { [KEYS.live]: OTHERS_AD });
+    $('skip-next').focus();
+    await vi.advanceTimersByTimeAsync(600);
+    expect(maybe('skip-next')).toBeNull();
+    expect(document.activeElement?.id).toBe('status');
+  });
+  it('a page that reported before a late no was there all along', async () => {
+    document.body.innerHTML = '<main id="app"></main>';
+    const store = memoryStore({ [KEYS.stats]: STATS, [KEYS.settings]: SETTINGS });
+    const opening = mountPopup(document, { store, openOptions: vi.fn(), openWelcome: vi.fn(), version: '9', now: () => clock, isPrivate: () => new Promise((r) => setTimeout(r, 1500, false)) });
+    await vi.advanceTimersByTimeAsync(400);
+    stop.push(await opening);
+    await store.set({ [KEYS.live]: { phase: 'idle', reloads: 0, at: clock, tab: 2, front: clock } });
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(text('status')).toBe("It's on, with nothing to dodge.");
+  });
+  it('on a first run it promises nothing until it knows', async () => {
+    await slowly(() => new Promise((r) => setTimeout(r, 900, false)), { [KEYS.stats]: undefined });
+    expect(text('first-run')).toContain('Nothing yet.');
+    expect(text('first-run')).not.toContain('Put a YouTube video on');
+    await vi.advanceTimersByTimeAsync(600);
+    expect(text('first-run')).toContain('Put a YouTube video on');
   });
   it('what is saved while the browser is being asked is not missed', async () => {
     document.body.innerHTML = '<main id="app"></main>';
@@ -615,8 +658,10 @@ describe('popup over a private window', () => {
     stop.push(await mountPopup(document, { store, openOptions: vi.fn(), openWelcome: vi.fn(), version: '9', now: () => clock, isPrivate }));
     expect(text('count')).toBe('8');
   });
-  it('a browser that will not say counts as an ordinary window', async () => {
-    await mount({ [KEYS.stats]: STATS, [KEYS.settings]: SETTINGS }, { isPrivate: () => Promise.reject(new Error('no')) });
-    expect(text('status')).toBe("It's on, with nothing to dodge.");
+  it('a browser that will not say: no ad is offered', async () => {
+    await mount({ [KEYS.stats]: STATS, [KEYS.settings]: SETTINGS, [KEYS.live]: OTHERS_AD }, { isPrivate: () => Promise.reject(new Error('no')) });
+    await vi.advanceTimersByTimeAsync(400);
+    expect(text('status')).toBe(NOT_KNOWN);
+    expect(maybe('let-this-play')).toBeNull();
   });
 });

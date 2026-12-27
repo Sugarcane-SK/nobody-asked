@@ -8,6 +8,7 @@ import { popupView, type PopupView } from '../core/popup-model';
 import { BUILT_IN_PACKS } from '../core/roasts';
 import { parseCustomPack, parseSettings, type PackChoice, type Settings } from '../core/settings';
 import { readStats } from '../core/cleared';
+import { UNDONE } from '../core/skip-desk';
 import type { Stats } from '../core/stats';
 import { KEYS, type KeyValueStore } from '../core/storage';
 import { el } from '../ui/dom';
@@ -32,7 +33,7 @@ export interface PopupDeps {
 const REFRESH_MS = 2000;
 /** How long the page script in this tab has to answer before the popup says that nobody did. */
 const ANSWER_MS = 700;
-/** How long the browser has to say whether the window is private. */
+/** How long nothing is drawn while the browser is asked whether the window is private. */
 const ASKING_MS = 300;
 
 
@@ -42,9 +43,10 @@ export async function mountPopup(doc: Document, deps: PopupDeps): Promise<() => 
   if (root === null) throw new Error('popup: #app not found');
   const now = deps.now ?? Date.now;
   // A private window's pages say nothing, and what other windows say is no use there.
-  // First, so that nothing saved meanwhile is missed. A browser that won't say is no reason to show nothing.
-  const asked = deps.isPrivate?.().catch(() => false);
-  let privateWindow = asked !== undefined && (await Promise.race([asked, new Promise<false>((r) => setTimeout(r, ASKING_MS, false))]));
+  // First, so that nothing saved meanwhile is missed. A browser that won't say is no reason to show nothing: until it does
+  // (null) there is only no news, and no ad to let play. It could be another window's (a review, 27 December 2026).
+  const asked = deps.isPrivate?.().catch(() => null);
+  let privateWindow: boolean | null = asked === undefined ? false : await Promise.race([asked, new Promise<null>((r) => setTimeout(r, ASKING_MS, null))]);
 
   const saved = await deps.store.get([KEYS.settings, KEYS.stats, KEYS.live, KEYS.skipNext, KEYS.customPack, KEYS.statsCleared, MILESTONE_KEY]).catch(() => null);
   if (saved === null) {
@@ -64,6 +66,8 @@ export async function mountPopup(doc: Document, deps: PopupDeps): Promise<() => 
   let problem: string | null = null;
   /** Has the page script in this tab answered? null = not known yet. */
   let here: boolean | null = null;
+  /** Some page reported since the popup was opened. In an ordinary window that will do for an answer. */
+  let reported = false;
 
   // A round number passed since the popup was last opened gets one dry line. Decided once, here, so it
   // stays put while the popup is open; remembered afterwards, and a failed save is not worth an error.
@@ -145,7 +149,9 @@ export async function mountPopup(doc: Document, deps: PopupDeps): Promise<() => 
             doc,
             'p',
             {},
-            privateWindow
+            privateWindow === null
+              ? 'Nothing yet.'
+              : privateWindow
               ? "Nothing yet. Ads in private windows aren't counted. The first one anywhere else shows up here."
               : coverMode()
                 ? 'Nothing yet. Put a YouTube video on, and the first ad it covers shows up here.'
@@ -192,7 +198,7 @@ export async function mountPopup(doc: Document, deps: PopupDeps): Promise<() => 
       const b = el(doc, 'button', { id: 'skip-next', type: 'button', class: view.skipNext.on ? 'btn ghost block on' : 'btn ghost block' }, view.skipNext.label);
       b.addEventListener('click', () => {
         const before = skipAt;
-        skipAt = view.skipNext.on ? false : now();
+        skipAt = view.skipNext.on ? UNDONE : now();
         render();
         void write({ [KEYS.skipNext]: skipAt }, () => (skipAt = before));
       });
@@ -243,7 +249,7 @@ export async function mountPopup(doc: Document, deps: PopupDeps): Promise<() => 
     const view = popupView(settings, stats, live, skipOn, now(), here !== false, skipUntil, isElsewhere(live, openedAt), privateWindow);
     // Rebuilding replaces every control, which snaps an open dropdown shut. So only rebuild when
     // something the popup shows has changed (everything drawBody reads is listed here).
-    const next = JSON.stringify([view, stats, settings, hasCustomPack, problem]);
+    const next = JSON.stringify([view, stats, settings, hasCustomPack, problem, privateWindow]);
     if (next === drawn) return;
     drawn = next;
     const focusedId = doc.activeElement instanceof HTMLElement ? doc.activeElement.id : '';
@@ -265,6 +271,8 @@ export async function mountPopup(doc: Document, deps: PopupDeps): Promise<() => 
       parked = true;
       statusLine.focus();
       return;
+    } else if (focusedId === 'skip-next' && settings.enabled && doc.getElementById('skip-next') === null) {
+      statusLine.focus(); // taken away by an ad, not by a press: on the switch, the next press would turn everything off
     } else if (focusedId !== '') (doc.getElementById(focusedId) ?? doc.getElementById('enabled'))?.focus();
     if (focusedId !== 'status' || play !== null) parked = false;
   }
@@ -274,6 +282,7 @@ export async function mountPopup(doc: Document, deps: PopupDeps): Promise<() => 
   void asked?.then((late) => {
     if (late === privateWindow) return;
     privateWindow = late;
+    if (late === false && reported) here = true;
     render();
   });
 
@@ -305,7 +314,8 @@ export async function mountPopup(doc: Document, deps: PopupDeps): Promise<() => 
     }
     else if (key === KEYS.live) {
       live = pickAnswer(live, parseLive(value), now());
-      if (!privateWindow) here = true; // it reports, so it is there (a tab that was being refreshed could not answer)
+      reported = true;
+      if (privateWindow === false) here = true; // it reports, so it is there (a tab that was being refreshed could not answer)
     }
     else if (key === KEYS.skipNext) skipAt = value;
     else if (key === KEYS.ping) here = value === 0 ? true : here;

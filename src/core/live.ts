@@ -1,9 +1,9 @@
-// What the toolbar popup needs to know about the page, and how the popup talks back. Everything
+// What the toolbar popup needs to know about the page, and how the popup talks back. All of it
 // goes through chrome.storage.local, so no extra permission and no tab access are needed.
 //
 //   live    the page script publishes "an episode is in progress" (phase and refresh count). It is
 //           small, overwritten rather than logged, and expires on its own if the tab goes away.
-//   skipNext a one-shot flag: the popup asks for the NEXT ad to be left alone.
+//   skipNext a one-shot flag: the popup asks for the NEXT ad to be left alone. Which page gets it: skip-desk.ts.
 //   command  a one-off request from the popup to the page ("let this one play").
 
 import type { Phase } from './state-machine';

@@ -48,8 +48,8 @@ export interface RunnerDeps {
   now?: () => number;
   /** Called for every effect, before it is carried out (logging, overlay, stats). */
   onEffect?: (effect: Effect) => void;
-  /** True while the user has asked to leave the next ad alone (a one-shot flag the caller owns). */
-  skipNext?: () => boolean;
+  /** Has the user asked to leave the next ad alone (a one-shot the caller owns)? 'ask': see Sample.skip. */
+  skipNext?: () => boolean | 'ask';
 }
 
 export interface Runner {
@@ -207,6 +207,7 @@ export function createRunner(deps: RunnerDeps): Runner {
           navigatingUntil = now() + NAVIGATION_GRACE_MS;
           player.refresh(effect.resumeSeconds);
           break;
+        case 'ask-skip':
         case 'announce':
         case 'held':
         case 'covered':

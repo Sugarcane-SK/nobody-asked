@@ -78,6 +78,10 @@ function simulate(seed: number): Outcome {
   const r2 = rng(seed * 7919 + 13);
   const slowNet = r2() < 0.2; // every reload leaves the page blank for longer than the engine waits
   const clockSteps = r2() < 0.2; // the computer's clock is set back now and then
+  // And a third, for asking whose ad the one-shot is for: the answer takes up to a second, and another window may have it.
+  const r3 = rng(seed * 104_729 + 7);
+  let asked = null as { until: number; mine: boolean } | null;
+  let answer = null as boolean | null;
   // the page script hands the engine one config object and changes it in place; so does this
   const cfg: Config = { ...CFG, cover: sc.cover };
 
@@ -202,11 +206,13 @@ function simulate(seed: number): Outcome {
       config: cfg,
       rand: r,
       now: () => world.t + skew,
-      skipNext: () => skipFlag,
+      skipNext: () => skipFlag && (answer ?? 'ask'),
       onEffect: (e) => {
         effects.push(e);
         if (e.type === 'let-it-play' && e.skipped === true) skipFlag = false; // the page script does this
-        if (skipFlag && e.type === 'mute') fail('dodged an ad while the one-shot skip was armed');
+        if (e.type === 'ask-skip') asked ??= { until: world.t + r3() * 1000, mine: r3() < 0.7 };
+        if (skipFlag && answer !== false && e.type === 'announce') fail('dodged an ad while the one-shot skip was armed');
+        if (e.type === 'let-it-play' && e.skipped === true && answer !== true) fail('let an ad play that it had not been given');
         // a refresh from an ad at the end puts the viewer back at the end, not somewhere in the video
         if (postRollAd && e.type === 'refresh' && e.resumeSeconds !== null && e.resumeSeconds < Math.floor(world.duration) - 4) {
           fail(`a post-roll refresh landed at ${e.resumeSeconds} of ${world.duration}`);
@@ -268,6 +274,7 @@ function simulate(seed: number): Outcome {
     }
     reloadAt = null;
     typedOver = false;
+    asked = null;
     runner = boot();
   };
 
@@ -366,8 +373,13 @@ function simulate(seed: number): Outcome {
     calmFrom = playingClean ? (calmFrom ?? world.t) : null;
     if (calmFrom !== null && world.t - calmFrom >= CFG.clearAfterMs) streakRefreshes = 0;
 
+    if (asked !== null && world.t >= asked.until) answer = asked.mine;
     try {
       runner.tick();
+      if (answer !== null) {
+        if (answer === false) skipFlag = false; // another window had it. (A yes that nobody used is given back.)
+        asked = answer = null;
+      }
     } catch (err) {
       fail(`tick threw: ${String(err)}`);
       break;

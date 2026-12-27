@@ -39,9 +39,10 @@ import { firefoxManifest } from './firefox-manifest.mjs';
  * Raised to 117,500 on 2026-12-26 (0.16.1): what you clear stays cleared, and "Let this one play" reaches one tab, however many are open
  *. About 4 KB, a good part of it comments on why.
  * Raised to 118,500 on 2026-12-27 (0.16.2): a window with no ad answers the popup too, and an ad keeps the time it was over. About 0.5 KB.
+ * Raised to 119,000 on 2026-12-27 (0.16.4): an ad asks the background script whether the press of "let the next ad play" is its own. About 1 KB.
  * It is still left unminified so it can be read. Raise it again only with a reason written here.
  */
-const CONTENT_BUDGET_BYTES = 118_500;
+const CONTENT_BUDGET_BYTES = 119_000;
 const BUNDLES = ['content', 'options', 'welcome', 'popup', 'background', 'theme'];
 
 const run = (args) => spawnSync(process.execPath, args, { stdio: 'inherit' }).status === 0;

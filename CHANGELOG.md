@@ -2,6 +2,15 @@
 
 The newest is at the top. Everything before 0.16.0 was private: one person used it, and it changed several times a day. It's here for anyone who enjoys watching a thing go wrong in small steps. The longer story is in [docs/story.md](docs/story.md).
 
+## 0.16.4, 27 December 2026
+
+The same reviewer again, two more finds. At this point they've earned a chair.
+
+- **"Let the next ad play" lets one ad play.** If ads started in several YouTube windows within a few thousandths of a second of each other, one press could let more than one through. With eight windows it was sometimes all eight. Now the windows ask, and only one gets a yes. The ad is silent while it waits for the answer, for less than a tenth of a second when we timed it. If that ad is over before the answer comes, your press is kept for the next one.
+- **The popup doesn't guess about private windows.** It asks the browser whether the window is private. If the answer took longer than a third of a second, it went ahead as if it wasn't, and could offer you the ad of another window. Now it only says "It's on." until it knows.
+
+Tried in Edge and Firefox with eight windows of pretend YouTube, two of them private. 0.16.3 failed the same test in both.
+
 ## 0.16.3, 27 December 2026
 
 Nobody had to tell us this time. We went looking.

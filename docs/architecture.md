@@ -18,12 +18,14 @@ The short version: one part decides, one part acts, and only one file knows what
 | `src/core/runner.ts` | Carries out effects through `PlayerPort` (the page) and `StatePort` (saved state). On load, decides whether this page is its own refresh. | Own timers. Its embedder calls `tick()`. |
 | `src/content/detector.ts` | The only file that knows YouTube's markup: `#movie_player`, the classes `ad-showing` and `ad-interrupting`, the Skip button names. Builds each `Sample`, mutes and un-mutes. | Keep what the viewer types. It checks only "empty or not". |
 | `src/content/index.ts` | Wires settings, stats, history, overlay and sound to the runner. Ticks every 150 ms (`TICK_MS`) and when the player's class changes. | Let a failed stats or history write affect watching. |
-| `src/background.ts` | Sets the toolbar badge and opens the welcome page on install. | Remember anything. It recomputes from storage. |
+| `src/background.ts` | Sets the toolbar badge, opens the welcome page on install, and hands one press of "Let the next ad play" to one page (`src/core/skip-desk.ts`). | Remember anything. It recomputes from storage. |
 
 There are two main stores. [Privacy](privacy.md) has the full list of what's kept.
 
 - **Tab `sessionStorage`:** the engine's working state (video id included), the mute note, and when the tab was last in front.
 - **Extension storage:** settings, stats, history, when those two were last cleared, and popup flags. The history records built in `index.ts` carry no id, title or link.
+
+The popup and the page talk through extension storage. There's one exception: a page sends the background script a message to ask whether its ad may have the press of "Let the next ad play". Several windows can want it at the same moment, and storage can't settle that. The locks that tabs share can't either, because a private window doesn't see them (we tried, in Edge).
 
 The manifest asks for `storage` only and runs on `https://www.youtube.com/*`.
 
@@ -31,7 +33,7 @@ The manifest asks for `storage` only and runs on `https://www.youtube.com/*`.
 
 1. `poll` (the 150 ms timer) or the class observer calls `safeTick`. That calls `coverNow()`, which sets `config.cover` and `config.coverWhy`, and it sets `config.waitChoicesMs` (the roast's reading time from `overlay.prepare`, or the fixed wait). Then it calls `runner.tick()`.
 2. `port.read(now)` returns a `Sample` with `adShowing` true.
-3. `step` calls `onAd` in phase `idle`. It fixes the video's position (`seekTarget`, else `estimatePosition`) and names the `kind` (`pre`, `mid` or `post`). It checks `streak` against `maxReloads` and the `skip` flag. Otherwise the phase becomes `dodging`, with effects `mute` and `announce` and `refreshAt = now + waitMs`.
+3. `step` calls `onAd` in phase `idle`. It fixes the video's position (`seekTarget`, else `estimatePosition`) and names the `kind` (`pre`, `mid` or `post`). It checks `streak` against `maxReloads` and the `skip` flag. (If the button was pressed, `skip` is `'ask'` first: the ad is muted, the effect `ask-skip` goes out on each step, and nothing is decided until the background script has said yes or no. After a second without an answer it's a no.) Otherwise the phase becomes `dodging`, with effects `mute` and `announce` and `refreshAt = now + waitMs`.
 4. Ticks stay in `dodging` until `refreshAt`. If `typing` is true at any moment until then, the phase becomes `covering` with `why: 'draft'`, and no refresh goes out for that ad. If the ad is paused, or the keyboard is on the cover's button, effect `held` goes out once and the refresh waits. If the ad ends first, the effect is `ad-ended` and the phase is `idle`.
 5. When the wait is over, the effect is `refresh` with `resumeSeconds`. The phase becomes `awaiting` and `reloads` goes up by one.
 6. `apply` saves the state first, then carries out the refresh. `navigatingUntil` stops ticks on the dying page for `NAVIGATION_GRACE_MS` (60 s; 20 s once the ad is over; at once if the viewer opens another video). If the new page never comes and the ad runs out on this one, the phase goes back to `dodging`, so it's logged as `ad-ended` and not as a dodge. `port.refresh` replaces the address with the one from `buildResumeUrl`.
@@ -53,7 +55,7 @@ stateDiagram-v2
     [*] --> idle
     idle --> dodging: ad spotted (mute, announce)
     idle --> covering: ad spotted, cover applies
-    idle --> letting_play: skip flag
+    idle --> letting_play: skip flag, and this page was given the press
     dodging --> awaiting: wait over (refresh)
     dodging --> covering: cover applies by now
     dodging --> idle: ad ended by itself (ad-ended)

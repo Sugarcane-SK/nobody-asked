@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Nobody Asked",
-  "version": "0.16.3",
+  "version": "0.16.4",
   "description": "Mutes YouTube ads, covers them with a dry remark and refreshes the page until they're gone. No AI inside, no tracking.",
   "homepage_url": "https://github.com/Sugarcane-SK/nobody-asked",
   "minimum_chrome_version": "110",

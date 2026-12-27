@@ -191,6 +191,8 @@ export interface EpisodeState {
   adLen: number | null;
   /** Muted for an ad in a tab nobody has opened, with no episode to give the sound back at its end. */
   quiet: boolean;
+  /** Idle, with an ad muted that is being asked about (`ask-skip`): hidden like any other, only not decided yet. */
+  asking: boolean;
   /** The ad on screen has been seen playing on this page: paused after that, the viewer paused it. */
   adRan: boolean;
   /** The ad on screen is as long as the video, so a length cannot tell the two apart. (At the video's own place it is the video.) */
@@ -258,8 +260,10 @@ export interface Sample {
   /**
    * The user asked (in the toolbar popup) to leave the NEXT ad alone. The runner fills this in from
    * a stored flag; the engine consumes it by letting the next freshly spotted ad play.
+   * 'ask': pressed, but another window may have an ad on too. An ad is then muted and asked for (`ask-skip`), and
+   * nothing is decided until this is true or false.
    */
-  skip?: boolean;
+  skip?: boolean | 'ask';
   /**
    * The viewer is typing in a text field that has text in it. An ad met while true is covered to its end,
    * not refreshed, whatever the box is for (owner, 2026-12-26).
@@ -287,6 +291,8 @@ export interface Sample {
 export type Effect =
   | { type: 'mute' }
   | { type: 'restore-audio' }
+  /** May this ad have the press of "let the next ad play"? Sent on every step until `skip` says so. */
+  | { type: 'ask-skip' }
   /** An ad was just spotted. `reloads` = refreshes already done, so the upcoming try is reloads + 1. */
   | { type: 'announce'; reloads: number; kind: AdKind; cover?: boolean }
   /** The refresh is due but the viewer has paused the ad, or has the keyboard on the cover's button: it waits until they go on. Sent once per wait. */
@@ -377,6 +383,7 @@ export function freshState(videoId: string | null): EpisodeState {
     landed: false,
     adLen: null,
     quiet: false,
+    asking: false,
     adRan: false,
     twin: false,
     jumpAt: null,
@@ -567,7 +574,7 @@ export function step(prev: EpisodeState, s: Sample, cfg: Config, rand: () => num
     const playOn = same && left.phase === 'letting-play' && s.adShowing;
     effects.push(...(gone ? [cleared(left, s.now, null)] : leaving(left, s.now)));
     // The old video's ad plays on for a moment under the new address. It is no ad of the new video, and stays hidden.
-    const old = !same && s.adShowing && left.phase !== 'idle' && s.videoId !== null && left.videoId !== null && left.adLen !== null && s.adDuration !== null && Math.abs(s.adDuration - left.adLen) < 1;
+    const old = !same && s.adShowing && (left.phase !== 'idle' || left.asking) && s.videoId !== null && left.videoId !== null && left.adLen !== null && s.adDuration !== null && Math.abs(s.adDuration - left.adLen) < 1;
     const hidden = old && left.phase !== 'letting-play';
     if ((left.phase !== 'idle' || left.quiet || left.oldAd?.hidden === true) && !hidden && !playOn) effects.push({ type: 'restore-audio' });
     state = { ...freshState(s.videoId), oldAd: old && left.adLen !== null ? { len: left.adLen, until: s.now + OLD_AD_MS, hidden } : null };
@@ -610,8 +617,8 @@ export function step(prev: EpisodeState, s: Sample, cfg: Config, rand: () => num
   // (After giving up it has to stay away in any case: a gap between two ads must not start the refreshing again.)
   // While an ad is hidden, anything not known to be the video can be the next ad with its marker still to come: the cover
   // and the mute stay on for that moment, and nothing is learned from it. (Playing without a length is a live stream, no ad.)
-  const hiding = state.phase === 'dodging' || state.phase === 'covering';
-  if (!s.adShowing && state.phase !== 'idle' && state.phase !== 'awaiting' && (state.gaveUp || state.twin || (!isLength(state.mainDuration) && ((hiding && !(s.playing && s.duration === null)) || (s.playing && s.duration !== null && (state.mainDuration !== null || state.adLen === null || isLength(state.adLen))))))) {
+  const hiding = state.phase === 'dodging' || state.phase === 'covering' || state.asking;
+  if (!s.adShowing && (state.phase !== 'idle' || state.asking) && state.phase !== 'awaiting' && (state.gaveUp || state.twin || (!isLength(state.mainDuration) && ((hiding && !(s.playing && s.duration === null)) || (s.playing && s.duration !== null && (state.mainDuration !== null || state.adLen === null || isLength(state.adLen))))))) {
     const offSince = Math.min(state.offSince ?? s.now, s.now);
     if (s.now - offSince < MARKER_OFF_MS || (s.playing && state.mainDuration !== null && (isLength(state.adLen) || isLength(state.adSeconds)) && !isLength(state.mainDuration))) return { state: { ...state, offSince }, effects };
   }
@@ -824,9 +831,10 @@ function onAd(
       const fresh = state.phase === 'idle';
       // Nobody has opened this tab yet: the ad waits too, and its time starts when they do.
       if (fresh && s.asleep === true && s.skip !== true) return { state: { ...state, quiet: true }, effects: [...effects, { type: 'mute' }] };
+      if (fresh && s.skip === 'ask') return { state: { ...state, quiet: true, asking: true }, effects: [...effects, { type: 'mute' }, { type: 'ask-skip' }] };
       // An episode starts here, or the ad is let play: either way the sound is no longer this mute's to keep.
       const quiet = state.quiet;
-      if (quiet) state = { ...state, quiet: false };
+      if (quiet) state = { ...state, quiet: false, asking: false };
       // Fix the position at the moment the ad was spotted. From here on the video element belongs
       // to the ad, so this is the position the main video stopped at (and the refresh resumes at).
       // A seek that had not settled yet says where the viewer was going, which beats where they were.
@@ -936,7 +944,7 @@ function onNoAd(state: EpisodeState, s: Sample, cfg: Config, effects: Effect[]):
     case 'idle': {
       if (state.quiet) {
         effects.push({ type: 'restore-audio' });
-        state = { ...state, quiet: false };
+        state = { ...state, quiet: false, asking: false, gaveUp: false }; // (a limit reached was for the break that is over)
       }
       // A count remembered from a timeout is for the ad that caused it. Once the video has played
       // ad-free for as long as a dodge needs to be called cleared, that ad is gone.
@@ -1111,7 +1119,7 @@ export function resetEpisode(state: EpisodeState, now = state.episodeStart): Ste
   const held: Effect[] = state.finishSince !== null ? [{ type: 'nudge-play' }] : [];
   const free = { ...toIdle(state), finishAt: null, finishSince: null };
   const quiet: Effect[] = state.quiet || state.oldAd?.hidden === true ? [{ type: 'restore-audio' }] : [];
-  if (state.phase === 'idle') return { state: held.length + quiet.length > 0 ? { ...free, quiet: false, oldAd: null } : state, effects: [...quiet, ...held] };
+  if (state.phase === 'idle') return { state: held.length + quiet.length > 0 ? { ...free, quiet: false, asking: false, oldAd: null } : state, effects: [...quiet, ...held] };
   return { state: free, effects: [...leaving(state, now), { type: 'restore-audio' }, ...held] };
 }
 
@@ -1222,6 +1230,7 @@ export function parseState(raw: string | null, maxReloads: number = DEFAULT_CONF
     landed: o['landed'] === true,
     adLen: null,
     quiet: o['quiet'] === true,
+    asking: false,
     adRan: false,
     twin: false,
     jumpAt: null,

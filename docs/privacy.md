@@ -14,7 +14,7 @@ These are kept in your browser's own store for this extension:
 - **Your numbers.** Ads dodged, ads covered, refreshes, ad time not watched, the longest run, how often it gave up, when it began counting, and the last round number (50 ads, say) the popup made a remark about.
 - **A log of your last 100 ads.** When each one came, whether it was before, during or after the video, what happened to it and why, how many refreshes it took, the seconds involved, whether it was the same ad coming back, and which version met it.
 - **Which jokes you've seen lately**, as numbers, so that none comes back too soon.
-- **Short notes between the popup and the page**, such as "an ad is being dodged now". Each one carries a number the page made up for itself and when you last had it in front, so that a press in the popup reaches that page and no other.
+- **Short notes between the popup and the page**, such as "an ad is being dodged now". Each one carries a number the page made up for itself and when you last had it in front, so that a press in the popup reaches that page and no other. After you press "Let the next ad play", a page with an ad also asks the extension whether the press is for that ad. All it sends is the question, and the time of the press if it gives it back.
 - **When you last cleared the history or reset your numbers**, so that nothing older can come back.
 - **A second copy of your light or dark choice**, so that a page doesn't flash white before it turns dark.
 

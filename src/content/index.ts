@@ -14,6 +14,7 @@ import {
 import { clearedAt, clearedKey, historySince, statsSince } from '../core/cleared';
 import { parseHistory, recordEpisode, type EpisodeRecord } from '../core/history';
 import { COMMAND_MAX_AGE_MS, isCommandFresh, nextLive, parseCommand, parseFlag, parseLive, pickLive, type Command, type LiveStatus } from '../core/live';
+import type { SkipRequest } from '../core/skip-desk';
 import { parseStats, recordCleared, recordCovered, recordGaveUp, recordTimedOut, type Stats, recordUndodged } from '../core/stats';
 import { chromeLocalStore, KEYS } from '../core/storage';
 import { getVideoId } from '../core/video-url';
@@ -29,6 +30,8 @@ const TAB_KEY = 'nobody-asked:tab';
  */
 const LINE_KEY = 'nobody-asked:line:v1';
 const TICK_MS = 150;
+/** How long an ad stays silent, uncovered, while the background script is asked whether it may play. (It takes a few ms.) */
+const CLAIM_MS = 1000;
 
 const guard = window as Window & { __nobodyAsked?: boolean };
 
@@ -37,8 +40,9 @@ async function start(): Promise<void> {
   const kv = chromeLocalStore();
   let settings: Settings = DEFAULT_SETTINGS;
   let customPack = null as ReturnType<typeof parseCustomPack>;
-  /** The popup's one-shot "let the next ad play". The engine consumes it; see the let-it-play effect. */
+  /** The popup's one-shot "let the next ad play": when it was pressed. Whose ad it is for, the background script says. */
   let skipAt: unknown = false;
+  let claim: 'none' | 'asking' | 'mine' | 'refused' = 'none';
   let pendingCommand: unknown;
   let saidLast: LiveStatus | null = null; // what the popup was last told, by whichever tab
   /** What the extension remembers of every window it counts, and what this tab showed itself. */
@@ -115,6 +119,15 @@ async function start(): Promise<void> {
   };
   // In a private window an ad is dodged as usual but leaves nothing behind.
   const api = (globalThis as { chrome?: typeof chrome }).chrome;
+  /** Asks the background script. No answer to be had (the extension was updated under this page) is a no. */
+  const askDesk = async (request: SkipRequest): Promise<number | null> => {
+    try {
+      const at: unknown = await api?.runtime.sendMessage(request);
+      return typeof at === 'number' ? at : null;
+    } catch {
+      return null;
+    }
+  };
   const privateWindow = api?.extension?.inIncognitoContext === true;
   const keeps = (): boolean => !privateWindow;
   const bumpStats = (update: (s: Stats, now: number) => Stats): void => {
@@ -219,10 +232,14 @@ async function start(): Promise<void> {
     config,
     player: port,
     store: runStore,
-    skipNext: () => !document.hidden && parseFlag(skipAt, Date.now()), // not used up by a tab nobody is looking at
+    // Not used up by a tab nobody is looking at. (Once asked for, the answer counts: the flag is put away before it comes.)
+    skipNext: () => !document.hidden && claim !== 'refused' && (claim === 'mine' || ((claim === 'asking' || parseFlag(skipAt, Date.now())) && 'ask')),
     onEffect: (effect) => {
       console.debug('[Nobody Asked]', effect.type, effect);
       switch (effect.type) {
+        case 'ask-skip':
+          void claimSkip();
+          break;
         case 'announce':
           overlay.spotted(effect.reloads, effect.kind, effect.cover === true, runner.getState().why);
           break;
@@ -264,11 +281,7 @@ async function start(): Promise<void> {
           logAs('timed-out', effect);
           break;
         case 'let-it-play':
-          if (effect.skipped === true) {
-            // the popup's one-shot was just used: put the flag away so only ONE ad is skipped
-            skipAt = false;
-            void kv?.set({ [KEYS.skipNext]: false }).catch(() => {});
-          }
+          if (effect.skipped === true) claim = 'none'; // used
           // refreshes already spent on this ad still happened
           bumpStats((s, now) => undo(effect, recordTimedOut(s, effect.reloads, now)));
           addEpisode({
@@ -467,7 +480,7 @@ async function start(): Promise<void> {
       }
       // YouTube sets the sound back on a moment after it is muted (seen on a real ad), so while an ad is
       // being dodged or covered the mute is asserted again on every check.
-      if (phase === 'dodging' || phase === 'covering') port.mute();
+      if (phase === 'dodging' || phase === 'covering' || after.asking) port.mute();
       // The video is back: so is its sound, and whatever the viewer does to it from here on is theirs.
       if (phase === 'awaiting' && after.arrived) port.restoreAudio();
       if (ours !== null && after.videoId !== ours) ours = null;
@@ -498,6 +511,18 @@ async function start(): Promise<void> {
   // class-attribute observer on the player so an ad is noticed (and muted) the moment it starts.
   let observed: Element | null = null;
   const observer = new MutationObserver(safeTick);
+  const claimSkip = async (): Promise<void> => {
+    if (claim !== 'none') return;
+    claim = 'asking';
+    const asked = askDesk({ skip: 'take' });
+    claim = (await Promise.race([asked, new Promise<null>((r) => setTimeout(r, CLAIM_MS, null))])) === null ? 'refused' : 'mine';
+    poll(); // the ad has been silent for long enough: used here, or never
+    const used = (claim as string) === 'none';
+    claim = 'none';
+    // the ad was over by then, nobody is looking any more, or the yes came too late: it is for the next one
+    const at = await asked;
+    if (at !== null && !used) void askDesk({ skip: 'back', at });
+  };
   const poll = (): void => {
     safeTick();
     const player = findPlayer(document);

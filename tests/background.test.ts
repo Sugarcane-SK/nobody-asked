@@ -24,6 +24,7 @@ function stubChrome(data: Record<string, unknown> = {}) {
     runtime: {
       onInstalled: { addListener: (f: (d: { reason: string }) => void) => listeners.installed.push(f) },
       onStartup: { addListener: (f: Listener) => listeners.startup.push(f) },
+      onMessage: { addListener: vi.fn() }, // tests/one-press-one-ad.test.ts
       openOptionsPage,
       getURL: (path: string) => `chrome-extension://abc/${path}`,
     },

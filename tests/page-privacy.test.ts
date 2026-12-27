@@ -12,6 +12,7 @@
 // test would notice if the marker search itself stopped working.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createSkipDesk, type SkipRequest } from '../src/core/skip-desk';
 import { KEYS } from '../src/core/storage';
 
 type Changes = Record<string, { newValue?: unknown }>;
@@ -22,10 +23,11 @@ const VIDEO_ID = 'zqxjk-VID01';
 const RUN_KEY = 'nobody-asked:run:v1';
 const COVER = { enabled: true, mode: 'cover', packChoice: 'mild', sound: false };
 
-/** chrome.storage.local that keeps a copy of everything ever written to it. */
+/** chrome.storage.local that keeps a copy of everything ever written to it, and of what is sent to the background script. */
 function stubChrome(initial: Record<string, unknown> = {}) {
   const data: Record<string, unknown> = { ...initial };
   const writes: string[] = [];
+  const sent: SkipRequest[] = [];
   const listeners = new Set<(changes: Changes, area: string) => void>();
   const set = (items: Record<string, unknown>): Promise<void> => {
     writes.push(JSON.stringify(items));
@@ -37,19 +39,24 @@ function stubChrome(initial: Record<string, unknown> = {}) {
     for (const l of listeners) l(changes, 'local');
     return Promise.resolve();
   };
+  const get = (keys: readonly string[]): Promise<Record<string, unknown>> => Promise.resolve(Object.fromEntries(keys.filter((k) => k in data).map((k) => [k, data[k]])));
+  const desk = createSkipDesk({ get, set });
+  const sendMessage = (request: SkipRequest): Promise<number | null> => {
+    writes.push(JSON.stringify(request));
+    sent.push(request);
+    return desk(request);
+  };
   vi.stubGlobal('chrome', {
+    runtime: { sendMessage },
     storage: {
-      local: {
-        get: (keys: string[]) => Promise.resolve(Object.fromEntries(keys.filter((k) => k in data).map((k) => [k, data[k]]))),
-        set,
-      },
+      local: { get, set },
       onChanged: {
         addListener: (f: (c: Changes, a: string) => void) => listeners.add(f),
         removeListener: (f: (c: Changes, a: string) => void) => listeners.delete(f),
       },
     },
   });
-  return { data, set, writes };
+  return { data, set, writes, sent };
 }
 
 let video: HTMLVideoElement;
@@ -205,6 +212,7 @@ describe('privacy: nothing about the video or the viewer reaches extension stora
     await vi.advanceTimersByTimeAsync(600);
 
     expect(outcomes(chrome.data)).toEqual(['skipped', 'uncovered', 'uncovered']);
+    expect(chrome.sent).toEqual([{ skip: 'take' }]); // the only thing a page ever sends
     expect(chrome.data[KEYS.skipNext]).toBe(false);
     expectNoMarkers(chrome);
   });
