@@ -210,7 +210,7 @@ describe('the boxes', () => {
     await mount();
     expect(document.querySelectorAll(':is(.panel, .ledger, .told) :is(.panel, .ledger, .told)')).toHaveLength(0);
   });
-  it('Stats: the numbers with their own small print and Reset, then the card, then what is on it beside sending it', async () => {
+  it('Stats: what is on the card beside sending it, and the numbers with their own small print and Reset', async () => {
     await mount();
     expect($('stats-filled').querySelector('.ledger')?.contains($('reset-stats'))).toBe(true);
     expect($('stats-filled').querySelector('.ledger')?.contains($('time-hint'))).toBe(true);
@@ -219,7 +219,7 @@ describe('the boxes', () => {
     expect(choices?.querySelector('h3')?.textContent).toBe("What's on It");
     expect(choices?.contains($('card-roast'))).toBe(true);
     expect(send?.querySelector('h3')?.textContent).toBe('Send It');
-    for (const id of ['post-text', 'copy-card', 'post-reddit']) expect(send?.contains($(id)), id).toBe(true);
+    for (const id of ['post-text', 'copy-share-text', 'post-reddit']) expect(send?.contains($(id)), id).toBe(true);
   });
   it('History: a box for each day, with how many ads it had', async () => {
     const day = (back: number, h: number): number => { const d = new Date(); d.setDate(d.getDate() - back); d.setHours(h, 0, 0, 0); return d.getTime(); };
@@ -338,7 +338,7 @@ describe('the welcome demo lights up its steps', () => {
   it('keeps every note from before, sorted under three names', async () => {
     await welcome();
     expect([...document.querySelectorAll('#good-to-know h3')].map((h) => h.textContent)).toEqual(['First Things', 'Make It Yours', 'Small Print']);
-    expect(document.querySelectorAll('#good-to-know li')).toHaveLength(9);
+    expect(document.querySelectorAll('#good-to-know li')).toHaveLength(10); // (the tenth: full screen, since 0.17.0)
     await welcome({ mode: 'cover' });
     expect(document.querySelectorAll('#good-to-know li')).toHaveLength(10);
   });

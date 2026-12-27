@@ -57,7 +57,7 @@ describe('the lines', () => {
   });
 
   it('write the number as the count row does, and never fall off the end of the list', () => {
-    expect(milestoneLine(1000, () => 0)).toContain('1000');
+    expect(milestoneLine(1000, () => 0)).toContain('1,000');
     expect(milestoneLine(50, () => 1)).toContain('50');
     expect(milestoneLine(50, () => 0.999999)).toContain('50');
   });

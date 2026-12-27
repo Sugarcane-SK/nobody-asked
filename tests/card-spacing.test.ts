@@ -2,6 +2,7 @@
 // the receipt's own layout is in receipt-layout.test.ts. Widths are pretend, so what is checked is the rule, not a typeface.
 import { describe, expect, it } from 'vitest';
 import { CARD_HEIGHT, CARD_WIDTH, drawStatsCard, type CardContext, type CardOptions } from '../src/options/stats-card';
+import { plainCount } from '../src/core/words';
 
 const stats = { dodged: 54, refreshes: 171, secondsDodged: 2098, longestFight: 23, gaveUp: 0, covered: 0, since: 1 };
 const MARGIN = 64;
@@ -65,7 +66,7 @@ describe.each(['classic', 'minimal'] as const)('%s', (style) => {
     const printed = draw(style, options, s).filter((p) => !/^\d+ Dec/.test(p.text));
     const name = printed.find((p) => p.text === 'Nobody Asked') as Printed;
     const roast = printed.filter((p) => options.roast !== undefined && options.roast.includes(p.text.replace(/"/g, '')) && p.text.length > 8);
-    const number = printed.find((p) => p.text === String(s.dodged)) as Printed;
+    const number = printed.find((p) => p.text === plainCount(s.dodged)) as Printed;
     const caption = printed.find((p) => /^ads? dodged$/.test(p.text)) as Printed;
     const figures = style === 'classic' ? cells(printed).flat() : printed.filter((p) => /refresh|not watched/.test(p.text) && !roast.includes(p));
     const block = (ps: Printed[]): [number, number] => [Math.min(...ps.map((p) => p.top)), Math.max(...ps.map((p) => p.base))];
@@ -89,7 +90,7 @@ describe.each(['classic', 'minimal'] as const)('%s', (style) => {
   // The number and its words on one line (owner, 2026-12-26).
   it.each(CASES)('%s: the number and "ads dodged" are one line', (_n, options, s) => {
     const printed = draw(style, options, s);
-    const number = printed.find((p) => p.text === String(s.dodged)) as Printed;
+    const number = printed.find((p) => p.text === plainCount(s.dodged)) as Printed;
     const caption = printed[printed.indexOf(number) + 1] as Printed;
     expect(caption.text).toBe(s.dodged === 1 ? 'ad dodged' : 'ads dodged');
     expect(caption.base).toBe(number.base);

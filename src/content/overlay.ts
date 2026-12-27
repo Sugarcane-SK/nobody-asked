@@ -62,8 +62,8 @@ const CSS = `
 .card { box-sizing: border-box; max-width: 86%; text-align: center; }
 .card > .mark { display: none; }
 .line {
-  max-width: 17em; font-size: clamp(20px, 5cqw, 76px); font-weight: 800; line-height: 1.08;
-  letter-spacing: -0.025em; text-wrap: balance;
+  max-width: 17em; font-size: clamp(20px, min(5cqw, 9cqh), 76px); font-weight: 800; line-height: 1.08;
+  letter-spacing: -0.025em; text-wrap: balance; overflow-wrap: anywhere;
 }
 .meta {
   margin-top: 1em; color: #b9b9c8; text-wrap: balance;

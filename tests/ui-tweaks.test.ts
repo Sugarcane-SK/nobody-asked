@@ -33,11 +33,12 @@ describe('sharing', () => {
     const words = ['post-x', 'post-linkedin', 'post-reddit'].map((id) => document.getElementById(id)?.textContent);
     expect(words).toEqual(['Post on X', 'Post on LinkedIn', 'Post on Reddit']);
   });
-  it('copying and saving are one row, posting is the next', async () => {
+  it('copying and saving are one row, under the picture; the words and posting them are two more', async () => {
     await options({ shareImage: vi.fn() });
-    const rows = [...document.querySelectorAll('[aria-label="Share your card"] .buttons')].map((r) => [...r.querySelectorAll('button')].map((b) => b.id));
+    const rows = [...document.querySelectorAll('#stats .buttons')].map((r) => [...r.querySelectorAll('button')].map((b) => b.id));
     expect(rows).toEqual([
-      ['copy-card', 'share-image', 'download-card', 'copy-share-text'],
+      ['copy-card', 'share-image', 'download-card'],
+      ['copy-share-text'],
       ['post-x', 'post-linkedin', 'post-reddit'],
     ]);
   });
@@ -51,7 +52,7 @@ describe('screen readers', () => {
     for (const row of rows) {
       const control = row.querySelector('[role="radiogroup"], select, input[type="checkbox"]');
       const ids = control?.getAttribute('aria-describedby')?.split(' ') ?? [];
-      expect(ids.map((id) => document.getElementById(id)?.textContent)).toEqual([...(ids[0] === 'refresh-note' ? ['These only matter if you chose Refresh.'] : []), ...[...row.querySelectorAll('.help')].map((h) => h.textContent)]);
+      expect(ids.map((id) => document.getElementById(id)?.textContent)).toEqual([...row.querySelectorAll('.help')].map((h) => h.textContent));
       expect(ids.length).toBeGreaterThan(0);
     }
     const all = [...document.querySelectorAll('[id]')].map((n) => n.id);

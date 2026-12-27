@@ -10,16 +10,19 @@ export interface ChartRow {
 
 const gone = (from: number, to: number) => (e: EpisodeRecord): boolean => e.outcome === 'cleared' && e.reloads >= from && e.reloads <= to;
 
+/** The row for whatever fits in no other. */
+export const COMPLICATED = "It's complicated";
+
 /** An ad is counted in the first row it fits, and the last one takes the rest: they add up to every ad. */
 const ROWS: readonly [name: string, fits: (e: EpisodeRecord) => boolean][] = [
   ['Took the hint', gone(0, 1)],
   ['Had to be told twice', gone(2, 2)],
   ['Gone in 3 to 9 goes', gone(3, 9)],
   ['Gone in 10 or more. Really.', gone(10, Infinity)],
-  ['Talked to the cover', (e) => e.outcome === 'covered'],
+  ['Covered until it ended', (e) => e.outcome === 'covered'],
   ['You let it in', (e) => e.outcome === 'let-it-play' || e.outcome === 'skipped' || e.outcome === 'uncovered'],
   // cut short, over before the next refresh, given up on, the video never came back, or (old logs) left alone at the end
-  ["It's complicated", () => true],
+  [COMPLICATED, () => true],
 ];
 
 const adsIn = (log: readonly EpisodeRecord[]): EpisodeRecord[] => (log.length === 0 ? [] : asAds(log));

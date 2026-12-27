@@ -47,9 +47,6 @@ describe('figures say what they are', () => {
 
 describe('the settings page', () => {
   const css = readFileSync('src/options/options.css', 'utf8');
-  it('a choice that is switched off looks switched off', () => {
-    expect(css).toMatch(/\.seg input:disabled \+ span\s*\{[^}]*opacity: 0\.45/);
-  });
   it('in a narrow window a wide control goes under its text instead of squeezing it', () => {
     const narrow = css.slice(css.indexOf('@media (max-width: 960px)'));
     expect(narrow).toMatch(/\.setting\s*\{[^}]*flex-wrap: wrap/);

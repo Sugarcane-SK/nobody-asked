@@ -25,7 +25,7 @@ An earlier version was a red tile with a capital N. It looked like two much larg
 | Colour | Where | Why |
 |---|---|---|
 | White and near black | Almost everything | It's paper and ink |
-| Red | The full stop, the stub, whatever is happening now | One loud thing at a time |
+| Red | The full stop, the stub, whatever is happening now | One loud thing at a time, and never the button that lets an ad in |
 | Deeper red | Filled buttons | White words on the brighter red were too hard to read |
 | Green | "All is well" | Always next to words, never on its own |
 

@@ -147,7 +147,7 @@ describe('6. light or dark is mentioned where a new user looks', () => {
 it('7. says that removing the extension deletes everything, and what can be kept', async () => {
   await options();
   expect($('about').textContent).toContain('Settings, stats, history and your own roasts live in this browser only. Removing the extension deletes them.');
-  expect($('about').textContent).toContain('Only a roast pack can be saved as a file and loaded again.');
+  expect($('about').textContent).toContain('You can save your history and your roasts as files, but only the roasts can be loaded again.');
 });
 
 describe('8. the guides say how to open the popup without a mouse', () => {

@@ -67,7 +67,7 @@ It shows one page at a time, and the menu at the side takes you between them.
 | Page | What's in it |
 |---|---|
 | What It Does | The main switch, and the choice between "Refresh" and "Mute and cover". Next come the settings that only matter if it refreshes: full screen, how long to wait and when to give up. Light or dark, a chirp and private windows are at the end |
-| Stats & Sharing | Your numbers, and the receipt picture (called "Your Card" there). Below that, you choose what goes on it and where to send it |
+| Stats & Sharing | The receipt picture (called "Your Card" there), to copy, share or download. Below that, you choose what goes on it and where to post it, and then come your numbers. Before the first dodge there is a sample receipt |
 | Roasts | This is what the jokes are called there. Six packs of them, and an editor for writing your own |
 | Dodge History | Your last 100 ads, told as a diary with a box for each day, or drawn as a chart. No titles, no links |
 | About & Privacy | What it knows about you, what to expect, and "Report a problem" |

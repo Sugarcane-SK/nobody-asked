@@ -26,12 +26,13 @@ import {
 import { MILESTONE_KEY } from '../core/milestones';
 import { EMPTY_STATS, type Stats } from '../core/stats';
 import { KEYS, type KeyValueStore } from '../core/storage';
-import { el } from '../ui/dom';
+import { plainCount } from '../core/words';
+import { el, oncePerPress } from '../ui/dom';
 import { showTheme } from '../ui/theme';
-import { chartAside, chartRows } from './history-chart';
+import { chartAside, chartRows, COMPLICATED } from './history-chart';
 import { adWords, dayWords, historyWords, timeWords } from './history-words';
 import { formToPack, packToForm, toLines, type PackForm } from './pack-editor';
-import { CARD_HEIGHT, CARD_WIDTH, drawStatsCard, plainCount, plainDuration, shareText } from './stats-card';
+import { CARD_HEIGHT, CARD_WIDTH, drawStatsCard, plainDuration, SAMPLE_STATS, shareText } from './stats-card';
 
 export interface PageDeps {
   store: KeyValueStore;
@@ -53,7 +54,8 @@ export interface PageDeps {
   makeCanvas(): HTMLCanvasElement;
 }
 
-const MAX_IMPORT_BYTES = 100_000;
+/** The fullest pack the editor allows (15 lists of 60 lines of 120 letters, three bytes each in Hindi) is a file of about 330 KB. */
+const MAX_IMPORT_BYTES = 400_000;
 const HISTORY_FIRST = 10;
 const HISTORY_MORE = 20;
 const JUMP_FRESH_MS = 10_000;
@@ -123,6 +125,8 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
    * without a question. The file may be gone or changed by then, so the safe default is to ask.)
    */
   let untouched = JSON.stringify(form);
+  /** Nobody has used the editor yet, so a pack saved in another tab may take the place of what is in it. */
+  let asOpened = true;
   /** The saved pack that the words in the editor came from. Any other saved pack is not replaced without asking. */
   let basis = JSON.stringify(customPack);
 
@@ -139,8 +143,13 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
   };
   const clearStatus = (): void => {
     clearTimeout(statusTimer);
+    const onIt = status.contains(doc.activeElement);
     status.replaceChildren();
     status.className = 'status';
+    if (!onIt) return;
+    // the keyboard was on the cross: back to where it came from, which may be on a page that has been closed since
+    if (cameFrom?.isConnected && !cameFrom.closest('[hidden]')) cameFrom.focus();
+    else focusHeading(doc.querySelector('.content > section:not([hidden])'));
   };
   const setStatus = (message: string, kind: 'ok' | 'error' = 'ok'): void => {
     clearTimeout(statusTimer);
@@ -149,10 +158,8 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
     // the cross is drawn by CSS, so the message's text stays exactly the message
     const close = el(doc, 'button', { type: 'button', class: 'status-close', 'aria-label': 'Close this message' });
     close.addEventListener('click', () => {
+      close.focus(); // (a mouse leaves it elsewhere in some browsers)
       clearStatus();
-      // it may be on a page that has been closed since
-      if (cameFrom?.isConnected && !cameFrom.closest('[hidden]')) cameFrom.focus();
-      else focusHeading(doc.querySelector('.content > section:not([hidden])'));
     });
     status.replaceChildren(el(doc, 'span', {}, message), close);
     status.className = `status ${kind}`;
@@ -170,7 +177,8 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
   /**
    * Settings this page has written whose change event has not come back yet. The event carries the
    * whole object as it was at that write, so applying it would undo a newer change made here in
-   * the meantime. Each one is skipped once; anything else is a change from elsewhere and is taken.
+   * the meantime. Each one is skipped once; anything else is a change from elsewhere and is taken,
+   * and so is everything after it: pages that change something in the same moment must end up alike.
    * An entry also runs out, because a browser sends no event for a write that changed nothing.
    */
   let ownWrites: { json: string; at: number }[] = [];
@@ -194,7 +202,11 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
     ownWrites = ownWrites.filter((w) => now - w.at < OWN_ECHO_MS);
     const json = (storedJson = settingsJson(value));
     const found = ownWrites.findIndex((w) => w.json === json);
-    if (found < 0) return false;
+    if (found < 0) {
+      // Somebody else's. Ours that are still on their way were written after it, and bring what is stored now: they count too
+      ownWrites = [];
+      return false;
+    }
     // events arrive in the order of the writes: this one and any before it are done with
     ownWrites.splice(0, found + 1);
     return true;
@@ -232,11 +244,13 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
         await deps.store.set({ [KEYS.settings]: written });
       } catch (err) {
         forget();
-        // put the controls back to what is really saved
+        // put the controls back to what is really saved. A later change may have carried this one with it: then it is saved
         const undo = Object.fromEntries(Object.keys(patch).map((k) => [k, before[k as keyof Settings]]));
-        settings = { ...settings, ...undo };
+        const now = await deps.store.get([KEYS.settings]).catch(() => null);
+        settings = now === null ? { ...settings, ...undo } : parseSettings(now[KEYS.settings]);
+        ownWrites = [];
         syncSettingsControls();
-        drawCard();
+        renderStats();
         throw err;
       }
     });
@@ -405,42 +419,18 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
   /** Things that only mean something in one mode follow the choice. */
   function syncMode(): void {
     for (const [mode, radio] of modeRadios) radio.checked = settings.mode === mode;
-    for (const [choice, radio] of fullScreenRadios) {
-      radio.checked = settings.inFullScreen === choice;
-      radio.disabled = settings.mode === 'cover'; // nothing refreshes there, so there is nothing to choose
-    }
-    // nothing is refreshed in "mute and cover", so there is nothing to give up on
-    limitSelect.disabled = settings.mode === 'cover';
-    waitSelect.disabled = settings.mode === 'cover';
+    for (const [choice, radio] of fullScreenRadios) radio.checked = settings.inFullScreen === choice;
+    // nothing is refreshed in "mute and cover", so there is nothing to choose
+    refreshSettings.hidden = settings.mode === 'cover';
+    refreshNote.hidden = settings.mode !== 'cover';
   }
-  syncMode();
 
-  // what matters most comes first; the three that only a refresh needs lie together, and say so once
-  const overview = section(
-    'overview',
-    'What It Does',
-    el(
-      doc,
-      'div',
-      { class: 'panel' },
-      toggle('enabled', 'Dodge ads', 'The main switch. Turn it off and ads play as normal.'),
-      el(
-        doc,
-        'div',
-        { class: 'setting' },
-        el(
-          doc,
-          'div',
-          {},
-          el(doc, 'b', {}, 'When an ad shows'),
-          el(doc, 'span', { class: 'help' }, 'Refresh mutes the ad, refreshes the page and puts you back where you were, until the ad is gone.'),
-          el(doc, 'span', { class: 'help' }, 'Mute and cover silences the ad and hides it until it ends by itself. Nothing refreshes, so you keep full screen and anything you typed. The ad still runs, so it counts as covered, not dodged.'),
-        ),
-        modeChoice,
-      ),
-    ),
+  const refreshNote = el(doc, 'p', { id: 'refresh-note', class: 'hint' }, 'Your refresh settings are saved. Choose Refresh to see them.');
+  const refreshSettings = el(
+    doc,
+    'div',
+    {},
     el(doc, 'h3', { class: 'group' }, 'When It Refreshes'),
-    el(doc, 'p', { id: 'refresh-note', class: 'hint' }, 'These only matter if you chose Refresh.'),
     el(
       doc,
       'div',
@@ -474,6 +464,35 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
         limitSelect,
       ),
     ),
+  );
+  syncMode();
+
+  // what matters most comes first; the three that only a refresh needs lie together, and are put away when nothing refreshes
+  const overview = section(
+    'overview',
+    'What It Does',
+    el(
+      doc,
+      'div',
+      { class: 'panel' },
+      toggle('enabled', 'Dodge ads', 'The main switch. Turn it off and ads play as normal.'),
+      el(
+        doc,
+        'div',
+        { class: 'setting' },
+        el(
+          doc,
+          'div',
+          {},
+          el(doc, 'b', {}, 'When an ad shows'),
+          el(doc, 'span', { class: 'help' }, 'Refresh mutes the ad, refreshes the page and puts you back where you were, until the ad is gone.'),
+          el(doc, 'span', { class: 'help' }, 'Mute and cover silences the ad and hides it until it ends. The page never refreshes, and the ad counts as covered, not dodged.'),
+        ),
+        modeChoice,
+      ),
+    ),
+    refreshNote,
+    refreshSettings,
     el(doc, 'h3', { class: 'group' }, 'Extras'),
     el(
       doc,
@@ -507,23 +526,24 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
   overview.querySelectorAll('.setting').forEach((row, i) => {
     const helps = [...row.querySelectorAll('.help')];
     helps.forEach((help, j) => (help.id = `help-${i}-${j}`));
-    const onlyRefresh = [fullScreenChoice, waitSelect, limitSelect].some((control) => row.contains(control));
-    const ids = [...(onlyRefresh ? ['refresh-note'] : []), ...helps.map((h) => h.id)];
-    row.querySelector('[role="radiogroup"], select, input')?.setAttribute('aria-describedby', ids.join(' '));
+    row.querySelector('[role="radiogroup"], select, input')?.setAttribute('aria-describedby', helps.map((h) => h.id).join(' '));
   });
 
   // ---- stats and sharing ----
+  /** Until something is dodged there is no card to share, only a sample of one. */
+  const noCard = (): boolean => stats.dodged === 0;
   const canvas = deps.makeCanvas();
   canvas.width = CARD_WIDTH;
   canvas.height = CARD_HEIGHT;
   canvas.className = 'card-preview';
   canvas.setAttribute('role', 'img');
-  canvas.setAttribute('aria-label', 'Your stats card');
 
   const drawCard = (): void => {
     setText('post-text', postText());
+    canvas.setAttribute('aria-label', noCard() ? 'A sample receipt with example numbers' : 'Your stats card');
     const ctx = canvas.getContext('2d');
     if (ctx === null) return;
+    if (noCard()) return drawStatsCard(ctx, SAMPLE_STATS, 'receipt', { sample: true });
     const today = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
     drawStatsCard(ctx, stats, settings.cardStyle, {
       date: settings.cardDate ? today : '',
@@ -631,7 +651,8 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
       : [
           button('share-image', 'Share image', async () => {
             try {
-              await shareImage(await cardBlob(), postText());
+              const text = postText(); // before the picture takes its time: they must say the same
+              await shareImage(await cardBlob(), text);
             } catch (err) {
               // closing the share window is a choice, not a failure
               if (err instanceof Error && err.name === 'AbortError') return;
@@ -640,7 +661,7 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
           }),
         ];
 
-  // two rows: take the card or the words with you, or open a site to post them on
+  // under the picture: take it with you
   const take = el(
     doc,
     'div',
@@ -662,8 +683,9 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
         setStatus("The card didn't come out. Have another go.", 'error');
       }
     }),
-    button('copy-share-text', 'Copy text', () => copyOut(postText(), "Your text's copied."), 'ghost'),
   );
+  const copyWords = el(doc, 'div', { class: 'buttons' }, button('copy-share-text', 'Copy text', () => copyOut(postText(), "Your text's copied.")));
+  // or open a site to post it on
   const post = el(
     doc,
     'div',
@@ -671,57 +693,79 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
     ...SHARE_TARGETS.map((target) =>
       button(target.id, target.label, async () => {
         let copied = true;
+        const text = postText(); // as it is on the picture: another ad may be dodged while that is copied
         try {
           await deps.copyImage(await cardBlob());
         } catch {
           copied = false;
         }
-        deps.openUrl(target.url(postText()));
+        deps.openUrl(target.url(text));
         if (copied) setStatus("The card's copied. Paste it into the post.");
         else setStatus("The post is open, but the card didn't copy. Download it and attach it.", 'error');
       }),
     ),
   );
+  oncePerPress(post);
   // the words that go out in the viewer's name, to read before anything is posted
   const words = el(doc, 'div', { class: 'post-words' }, 'Text for your post', el(doc, 'p', { id: 'post-text' }));
   // a screen reader hears the words on the buttons that send them out
-  for (const b of [...take.querySelectorAll('#copy-share-text, #share-image'), ...post.querySelectorAll('button')]) b.setAttribute('aria-describedby', 'post-text');
+  for (const b of [...take.querySelectorAll('#share-image'), ...copyWords.querySelectorAll('button'), ...post.querySelectorAll('button')]) b.setAttribute('aria-describedby', 'post-text');
   const share = el(
     doc,
     'div',
     { class: 'panel share', role: 'group', 'aria-label': 'Share your card' },
     el(doc, 'h3', {}, 'Send It'),
     words,
-    take,
+    copyWords,
     post,
     el(
       doc,
       'p',
       { class: 'hint' },
-      `${shareImage === undefined ? '' : 'Share image hands the card to apps on your computer. '}A post button copies the card, then opens that site with the post text filled in. Nothing is sent until you press one.`,
+      'A post button copies the card and opens that site with your text filled in. Paste the card in. Nothing is posted until you post it there.',
     ),
   );
 
-  const statsEmpty = el(doc, 'p', { id: 'stats-empty', class: 'hint' }, 'Nothing yet. Once it dodges an ad, your numbers show up here, with a card to share.');
+  const statsEmpty = el(doc, 'p', { id: 'stats-empty', class: 'hint' });
+  const cardTitle = el(doc, 'h3', { id: 'card-title' });
+  const exampleNote = el(doc, 'span', { class: 'help' }, 'Example numbers');
+  const cardPanel = el(doc, 'div', { class: 'panel' }, el(doc, 'div', { class: 'card-head' }, cardTitle, exampleNote, styleChoice), canvas, take);
   // Covered ads ran their full length, so they are never part of "ads dodged". The line is there
   // only for someone who uses that mode.
   const coveredRow = statValue('stat-covered', 'Covered, not dodged');
   coveredRow.id = 'stat-covered-row';
-  const syncCovered = (): void => void (coveredRow.hidden = stats.covered === 0 && settings.mode !== 'cover');
+  const syncCovered = (): void => {
+    const covers = settings.mode === 'cover';
+    // "0 ads dodged" says nothing to somebody who only covers them: their number is the covered one
+    const coveredOnly = covers && stats.dodged === 0;
+    setText('stat-dodged', plainCount(coveredOnly ? stats.covered : stats.dodged));
+    dodgedWords.textContent = ` ${(coveredOnly ? stats.covered : stats.dodged) === 1 ? 'ad' : 'ads'} ${coveredOnly ? 'covered' : 'dodged'}`;
+    coveredRow.hidden = coveredOnly || (stats.covered === 0 && !covers);
+    for (const row of refreshRows) row.hidden = coveredOnly && stats.refreshes === 0;
+    statsEmpty.textContent = covers ? 'Nothing yet. The ads it covers are counted here.' : 'No dodges yet. Your first one goes here, no purchase necessary.';
+    statsEmpty.hidden = stats.dodged > 0 || (covers && stats.covered + stats.refreshes > 0);
+    cardPanel.hidden = coveredOnly; // nothing is ever dodged there, so a sample would promise too much
+  };
   const dodgedWords = el(doc, 'b', {});
+  const refreshRows = [
+    statValue('stat-time', "Ad time you didn't watch"),
+    statValue('stat-refreshes', 'Refreshes it took'),
+    statValue('stat-longest', 'Longest argument'),
+    statValue('stat-gaveup', 'Times it gave up'),
+  ];
+  // what goes on the card, beside where it goes
+  const cardMore = el(doc, 'div', { class: 'pair' }, cardChoices, share);
   const statsFilled = el(
     doc,
     'div',
     { id: 'stats-filled' },
+    // then the figures by themselves, and the one button that throws them away
     el(
       doc,
       'div',
       { class: 'ledger' },
       el(doc, 'p', { id: 'stats-headline', class: 'total' }, el(doc, 'strong', { id: 'stat-dodged' }), dodgedWords),
-      statValue('stat-time', "Ad time you didn't watch"),
-      statValue('stat-refreshes', 'Refreshes it took'),
-      statValue('stat-longest', 'Longest argument'),
-      statValue('stat-gaveup', 'Times it gave up'),
+      ...refreshRows,
       coveredRow,
       el(
         doc,
@@ -731,23 +775,17 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
         button('reset-stats', 'Reset stats', async () => {
           if (!deps.confirm("Set all your numbers back to zero? You can't get them back.")) return;
           await clear(KEYS.stats, EMPTY_STATS);
+          // (this page is told of it like any other, below: setting the zeros here could wipe out an ad saved since)
           await lockedSet(MILESTONE_KEY, 0); // so the next round numbers are marked again
-          stats = EMPTY_STATS;
-          renderStats();
           stayOn('stats');
           setStatus('Your numbers are back to zero.');
         }, 'danger'),
       ),
     ),
-    el(doc, 'div', { class: 'panel' }, el(doc, 'div', { class: 'card-head' }, el(doc, 'h3', {}, 'Your Card'), styleChoice), canvas),
-    // what goes on it, beside where it goes
-    el(doc, 'div', { class: 'pair' }, cardChoices, share),
   );
-  const statsSection = section('stats', 'Stats & Sharing', statsEmpty, statsFilled);
+  const statsSection = section('stats', 'Stats & Sharing', statsEmpty, cardPanel, cardMore, statsFilled);
 
   function renderStats(): void {
-    setText('stat-dodged', plainCount(stats.dodged));
-    dodgedWords.textContent = stats.dodged === 1 ? ' ad dodged' : ' ads dodged';
     // the "+": only the first ad of each dodge is measured, so the real total is higher
     setText('stat-time', plainDuration(stats.secondsDodged) + (stats.secondsDodged > 0 ? '+' : ''));
     setText('stat-refreshes', plainCount(stats.refreshes));
@@ -755,9 +793,10 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
     setText('stat-gaveup', plainCount(stats.gaveUp));
     setText('stat-covered', plainCount(stats.covered));
     syncCovered();
-    const nothing = stats.dodged === 0 && stats.refreshes === 0 && stats.gaveUp === 0 && stats.covered === 0;
-    statsEmpty.hidden = !nothing;
-    statsFilled.hidden = nothing;
+    exampleNote.hidden = !noCard();
+    for (const part of [cardMore, styleChoice, take]) part.hidden = noCard();
+    cardTitle.textContent = noCard() ? 'Sample Receipt' : 'Your Card';
+    statsFilled.hidden = stats.dodged === 0 && stats.refreshes === 0 && stats.gaveUp === 0 && stats.covered === 0;
     (doc.getElementById('time-hint') as HTMLElement).hidden = stats.secondsDodged === 0;
     drawCard();
   }
@@ -775,19 +814,20 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
     for (const [pack, radio] of radios) radio.checked = inUse === pack;
   };
   const customSample = el(doc, 'div', { class: 'sample', id: 'custom-sample' });
-  const customNote = el(doc, 'p', { id: 'custom-note', class: 'hint' });
+  const customName = doc.createTextNode('');
+  const customNote = el(doc, 'p', { id: 'custom-note', class: 'hint' }, "This version can't read the pack you saved, so it isn't using it. Your pack is still there. Saving a new one below replaces it, but it asks you first.");
+  const editorName = el(doc, 'summary', {});
   const refreshCustomNote = (): void => {
     const mine = radios.get('custom');
     if (mine !== undefined) mine.disabled = customPack === null;
     syncPackRadios();
-    customSample.textContent = customPack?.spotted[0]?.lines[0] ?? 'Not saved yet';
-    customNote.textContent = unreadablePack
-      ? "This version can't read the pack you saved, so it isn't using it. Your pack is still there. Saving a new one below replaces it, but it asks you first."
-      : customPack === null
-        ? "You haven't saved one of your own yet. Write it below and press Save pack."
-        : `"${customPack.name}" is saved under "My own".`;
+    customCard.hidden = customPack === null;
+    customSample.textContent = customPack?.spotted[0]?.lines[0] ?? '';
+    customName.textContent = customPack?.name ?? '';
+    customNote.hidden = !unreadablePack;
+    editorName.textContent = customPack === null ? 'Write or import my own roast pack' : 'Change my own roast pack';
   };
-  const packCard = (choice: PackChoice, title: string, sample: Node, blurb: string): HTMLElement => {
+  const packCard = (choice: PackChoice, title: string, sample: Node, blurb: string | Node): HTMLElement => {
     const input = el(doc, 'input', { id: `pack-${choice}`, type: 'radio', name: 'pack-choice', value: choice });
     input.checked = packInUse() === choice;
     input.addEventListener('change', () => {
@@ -800,6 +840,7 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
     radios.set(choice, input);
     return el(doc, 'label', { class: 'pack-card' }, input, el(doc, 'span', { class: 'in-use' }, 'In use'), el(doc, 'b', {}, title), sample, el(doc, 'span', { class: 'help' }, blurb));
   };
+  const customCard = packCard('custom', 'My own', customSample, customName); // there once a pack is saved
   const packCards = el(
     doc,
     'div',
@@ -807,7 +848,7 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
     ...BUILT_IN_PACKS.map(({ id, pack, blurb }) =>
       packCard(id, pack.name, el(doc, 'div', { class: 'sample' }, pack.spotted[0]?.lines[0] ?? ''), blurb),
     ),
-    packCard('custom', 'My own', customSample, 'Write your own below.'),
+    customCard,
   );
   refreshCustomNote();
 
@@ -877,7 +918,7 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
           doc,
           'div',
           { class: 'tier' },
-          el(doc, 'label', {}, i === 0 ? 'On the first try, after ' : 'If it comes back, after ', from, unit),
+          i === 0 ? el(doc, 'span', {}, 'On the first try') : el(doc, 'label', {}, 'If it comes back, after ', from, unit),
           lines,
           remove,
         ),
@@ -925,6 +966,7 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
    * Save pack (unless it is exactly what the editor already held, when nothing is at stake).
    */
   const fillEditor = (pack: RoastPack, kept: boolean): void => {
+    asOpened = false;
     form = cleanForm(packToForm(pack));
     basis = JSON.stringify(pack);
     if (kept) untouched = JSON.stringify(form);
@@ -939,7 +981,9 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
     void (async () => {
       try {
         if (file.size > MAX_IMPORT_BYTES) throw new Error('That file is too big to be a roast pack.');
-        const text = await deps.readFile(file);
+        const text = await deps.readFile(file).catch(() => {
+          throw new Error("That file can't be read."); // not in the browser's own words
+        });
         let data: unknown;
         try {
           data = JSON.parse(text);
@@ -974,7 +1018,7 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
     doc,
     'details',
     { id: 'editor', class: 'panel' },
-    el(doc, 'summary', {}, 'Write or change "My own"'),
+    editorName,
     el(doc, 'p', { class: 'hint' }, 'One line per row, just plain words.'),
     el(
       doc,
@@ -982,10 +1026,12 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
       { class: 'buttons' },
       button('start-mild', `Start from ${DEFAULT_PACK.name}`, () => loadBuiltIn(DEFAULT_PACK)),
       button('start-edgy', `Start from ${EDGY_PACK.name}`, () => loadBuiltIn(EDGY_PACK)),
+      button('import-btn', 'Import from file', () => importInput.click()),
+      importInput,
     ),
     el(doc, 'label', { class: 'block' }, 'Pack name', nameInput),
     el(doc, 'h4', {}, 'When an ad is spotted'),
-    el(doc, 'p', { class: 'hint' }, 'The first group is for a new ad, so it starts at 0. If the ad keeps coming back, the next group takes over once the page has refreshed that many times.'),
+    el(doc, 'p', { class: 'hint' }, 'The first group is for a new ad. If the ad keeps coming back, the next group takes over once the page has refreshed that many times.'),
     tiersBox,
     addTier,
     listArea('checking', 'Right after a refresh, while it checks'),
@@ -1007,19 +1053,22 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
         const saved = JSON.stringify(customPack);
         if (customPack !== null && saved !== basis && saved !== JSON.stringify(result.pack) && !deps.confirm(`This replaces your saved pack "${customPack.name}". Want a copy of the old one? Cancel, open Settings in a new tab and export it there first.`)) return;
         const nextSettings: Settings = { ...settings, packChoice: 'custom' };
-        // write first, then update memory: a failed save must not leave the page claiming it worked
+        const typed = JSON.stringify(form); // what is being saved: more may be typed before the answer
+        const before = settings;
+        // write first, then show it: a failed save must not leave the page claiming it worked
+        settings = nextSettings;
         const forget = expectEcho(nextSettings);
         try {
           await deps.store.set({ [KEYS.customPack]: result.pack, [KEYS.settings]: nextSettings });
         } catch (err) {
           forget();
+          settings = { ...settings, packChoice: before.packChoice };
           throw err;
         }
-        customPack = result.pack;
-        basis = JSON.stringify(customPack);
-        unreadablePack = false;
-        settings = nextSettings;
-        untouched = JSON.stringify(form);
+        // (which pack is saved now, this page is told like any other, below: another tab may have saved one since)
+        basis = JSON.stringify(result.pack);
+        untouched = typed;
+        asOpened = true; // the editor holds what is saved: it may follow again
         syncSettingsControls();
         refreshCustomNote();
         drawCard();
@@ -1040,13 +1089,11 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
         deps.download('nobody-asked-pack.json', new Blob([JSON.stringify(result.pack, null, 2)], { type: 'application/json' }));
         setStatus('Your pack is saved as a file.');
       }, 'ghost'),
-      button('import-btn', 'Import from file', () => importInput.click(), 'ghost'),
-      importInput,
     ),
   );
   renderTiers();
 
-  const roasts = section('roasts', 'Roasts', packCards, el(doc, 'h3', { class: 'group' }, 'Your Own'), customNote, editor);
+  const roasts = section('roasts', 'Roasts', packCards, customNote, editor);
 
   // ---- dodge history (local log of the last ads; no video titles, links or account details) ----
   const histCount = el(doc, 'strong', { id: 'hist-episodes' });
@@ -1070,11 +1117,16 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
         return el(doc, 'li', {}, el(doc, 'span', {}, row.name), el(doc, 'span', { class: 'track' }, bar, el(doc, 'b', { class: 'figure' }, String(row.ads))));
       }),
     );
-    aside.textContent = chartAside(history);
+    aside.textContent = [rows.some((r) => r.name === COMPLICATED) ? `"${COMPLICATED}" is for the ones that were cut short, ended by themselves or wouldn't leave.` : '', chartAside(history)].filter((s) => s !== '').join(' ');
     aside.hidden = aside.textContent === '';
   };
 
+  let midnight: ReturnType<typeof setTimeout> | undefined;
   const renderHistory = (): void => {
+    clearTimeout(midnight);
+    const tomorrow = new Date();
+    tomorrow.setHours(24, 0, 1, 0);
+    midnight = setTimeout(() => { if (historyList.isConnected) renderHistory(); }, tomorrow.getTime() - Date.now());
     renderChart();
     const words = historyWords(summarize(history), history);
     histCount.textContent = words.count;
@@ -1190,10 +1242,8 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
       actionRow('Copy summary', 'A few lines to paste anywhere.', button('copy-summary', 'Copy', () => copyOut(summaryText(summarize(history), deps.version), "The summary's copied.")), 'Copy summary'),
       actionRow('Clear history', "You can't get it back. Your stats stay as they are.", button('clear-history', 'Clear', async () => {
         if (!deps.confirm("Clear the whole history? You can't get it back. Your stats stay as they are.")) return;
-        await clear(KEYS.history, []);
-        history = [];
         historyShown = HISTORY_FIRST;
-        renderHistory();
+        await clear(KEYS.history, []); // (and the page is told of it like any other)
         stayOn('history');
         setStatus("The history's gone.");
       }, 'danger'), 'Clear history'),
@@ -1202,7 +1252,7 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
   const historySection = section(
     'history',
     'Dodge History',
-    el(doc, 'p', { class: 'hint' }, 'Your last 100 ads, kept only in this browser. It never stores video titles, links or account details.'),
+    el(doc, 'p', { class: 'hint' }, 'Your last 100 ads, kept only in this browser. There are no video titles, links or account details in it.'),
     historyEmpty,
     historyFilled,
   );
@@ -1217,8 +1267,9 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
       'ul',
       { class: 'panel about' },
       el(doc, 'li', {}, 'No accounts, no tracking, and it never phones home.'),
-      el(doc, 'li', {}, 'Settings, stats, history and your own roasts live in this browser only. Removing the extension deletes them. Only a roast pack can be saved as a file and loaded again.'),
+      el(doc, 'li', {}, 'Settings, stats, history and your own roasts live in this browser only. Removing the extension deletes them. You can save your history and your roasts as files, but only the roasts can be loaded again.'),
       el(doc, 'li', {}, 'It reads YouTube pages to spot ads. It never keeps video titles or anything about your account.'),
+      el(doc, 'li', {}, 'To put you back in the right place, a YouTube tab remembers which video is on and where you were. That stays in the tab, and goes when you close it.'),
       el(doc, 'li', {}, 'It never uses your microphone or camera. Whatever your dog says stays between you and the dog.'),
       el(doc, 'li', {}, "The share buttons do nothing until you press one. Then the site you picked, or your computer's share window, opens with your numbers and any roast line you added."),
     ),
@@ -1228,7 +1279,7 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
       'ul',
       { class: 'panel about' },
       el(doc, 'li', {}, "No AI inside. It's plain code that follows fixed rules, so it won't be organising anyone's wedding."),
-      el(doc, 'li', {}, 'It spares you the ad, not the wait: each refresh takes a few seconds.'),
+      el(doc, 'li', {}, 'It spares you the ad, not the wait. Your video is usually back in ten to fifteen seconds, and later if the ad keeps coming back.'),
       el(doc, 'li', {}, 'In "Mute and cover" the ad still runs, silent and hidden. Those count as covered, not dodged.'),
       el(doc, 'li', {}, "It doesn't refresh while you're typing, whether it's a search or a comment, and an unfinished comment is never refreshed away. What you type is never kept or sent. The history only says that you had something half written."),
     ),
@@ -1237,17 +1288,20 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
       doc,
       'div',
       { class: 'panel' },
-      actionRow('Report a problem', 'Copies a report. Read it, then post it at github.com/Sugarcane-SK/nobody-asked.', button('report-problem', 'Copy report', () =>
+      actionRow('Report a problem', 'Copies your settings, your numbers, your browser and your last ten ads as text. Read it before you post it.', button('report-problem', 'Copy report', () =>
         copyOut(
           problemReport({ version: deps.version, browser: deps.browser, settings, history }),
-          "The report's copied. Read it, then paste it into a new issue at github.com/Sugarcane-SK/nobody-asked.",
+          "The report's copied. Read it, then post it on GitHub.",
         ),
       )),
+      actionRow('Post it on GitHub', "Opens a new page where you paste the report. You'll need a GitHub account.", el(doc, 'a', { id: 'open-github', class: 'btn', href: 'https://github.com/Sugarcane-SK/nobody-asked/issues/new/choose', target: '_blank', rel: 'noopener noreferrer' }, 'Open'), 'Open GitHub to report a problem'),
       // a new tab: this page, and anything typed into the editor, stays as it is
       actionRow('The welcome page', 'The demo, and what to know first.', el(doc, 'a', { id: 'replay-tour', class: 'btn', href: 'welcome.html', target: '_blank', rel: 'noopener' }, 'Open'), 'Open the welcome page again'),
       actionRow('Version', "The one you're using now.", el(doc, 'span', { id: 'version' }, deps.version)),
     ),
   );
+
+  about.querySelectorAll<HTMLElement>('.setting:has(a)').forEach(oncePerPress);
 
   // ---- layout ----
   const SECTIONS: [string, string][] = [
@@ -1351,14 +1405,18 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
   openPage(inAddress());
 
   /** Open the page the popup just asked for. Old or unknown requests are ignored. */
-  const jumpTo = (raw: unknown): void => {
+  const jumpTo = (raw: unknown, opening = false): void => {
     const ask = raw as { section?: unknown; at?: unknown } | null | undefined;
-    if (typeof ask?.at !== 'number' || Date.now() - ask.at > JUMP_FRESH_MS) return;
-    if (isPage(ask.section)) goTo(ask.section);
+    // (from the future: the clock was put back since)
+    if (typeof ask?.at !== 'number' || Math.abs(Date.now() - ask.at) > JUMP_FRESH_MS) return;
+    if (!isPage(ask.section)) return;
+    goTo(ask.section);
+    // Done with, so the next tab opens on its first page. Not when a tab that was open already hears of it: the new one has yet to read it
+    if (opening) void (async () => deps.store.set({ [KEYS.jump]: 0 }))().catch(() => {});
   };
   // a page in the address was asked for later than that, by a reload or a link: it wins. Unless the browser
   // had put this tab to sleep, when it's the popup that has just woken it
-  if (!isPage(view?.location.hash.slice(1)) || (doc as Document & { wasDiscarded?: boolean }).wasDiscarded === true) jumpTo(stored[KEYS.jump]);
+  if (!isPage(view?.location.hash.slice(1)) || (doc as Document & { wasDiscarded?: boolean }).wasDiscarded === true) jumpTo(stored[KEYS.jump], true);
 
   // Reloading or leaving throws away an unsaved pack in the editor, typed or imported. Ask first, but only
   // then: a page with nothing to lose must close without a question.
@@ -1394,6 +1452,10 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
     } else if (key === KEYS.customPack) {
       customPack = parseCustomPack(value);
       unreadablePack = isUnreadable(value);
+      if (asOpened && !unsaved() && customPack !== null && JSON.stringify(customPack) !== basis) {
+        fillEditor(customPack, true);
+        asOpened = true;
+      }
       refreshCustomNote();
       syncCardControls();
     } else if (key === KEYS.jump) {

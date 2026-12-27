@@ -3,6 +3,7 @@
 // view and turns clicks into storage writes. Every string reaches the DOM as text.
 
 import { parseFlag, SKIP_MAX_AGE_MS, isElsewhere, parseLive, pickAnswer, type LiveStatus } from '../core/live';
+import { plainCount } from '../core/words';
 import { decideMilestone, MILESTONE_KEY, milestoneLine, parseMilestone } from '../core/milestones';
 import { popupView, type PopupView } from '../core/popup-model';
 import { BUILT_IN_PACKS } from '../core/roasts';
@@ -11,7 +12,7 @@ import { readStats } from '../core/cleared';
 import { UNDONE } from '../core/skip-desk';
 import type { Stats } from '../core/stats';
 import { KEYS, type KeyValueStore } from '../core/storage';
-import { el } from '../ui/dom';
+import { el, oncePerPress } from '../ui/dom';
 import { showTheme } from '../ui/theme';
 
 export interface PopupDeps {
@@ -71,12 +72,15 @@ export async function mountPopup(doc: Document, deps: PopupDeps): Promise<() => 
 
   // A round number passed since the popup was last opened gets one dry line. Decided once, here, so it
   // stays put while the popup is open; remembered afterwards, and a failed save is not worth an error.
+  // Over a private window there's no room for it beside the longer message, so it waits for another time.
   const seenBefore = parseMilestone(saved[MILESTONE_KEY]);
   const verdict = decideMilestone(stats.dodged, seenBefore);
   const milestoneText = verdict.show === null ? null : milestoneLine(stats.dodged, deps.rand ?? Math.random);
-  if (verdict.keep !== seenBefore) {
-    void (async () => deps.store.set({ [MILESTONE_KEY]: verdict.keep }))().catch(() => {});
-  }
+  // (nor until the browser has said which it is)
+  const rememberMilestone = (): void => {
+    if (verdict.keep !== seenBefore && privateWindow === false) void (async () => deps.store.set({ [MILESTONE_KEY]: verdict.keep }))().catch(() => {});
+  };
+  rememberMilestone();
 
   const write = async (items: Record<string, unknown>, undo?: () => void): Promise<void> => {
     try {
@@ -108,13 +112,17 @@ export async function mountPopup(doc: Document, deps: PopupDeps): Promise<() => 
   // everything around it is redrawn; these wrappers take no part in the layout
   const slot = (): HTMLElement => el(doc, 'div', { class: 'slot' });
   const [above, numbers, doing, below] = [slot(), slot(), slot(), slot()];
+  oncePerPress(doing);
   // one slip: does it work, what has it done, and the one thing to press
   root.replaceChildren(above, el(doc, 'div', { class: 'slip' }, statusLine, numbers, doing), below);
 
   const coverMode = (): boolean => settings.mode === 'cover';
+  /** For somebody who only covers ads, "0 ads dodged" says nothing: the covered ones are the big number. */
+  const coveredOnly = (): boolean => coverMode() && stats.dodged === 0;
+  const headline = (): HTMLElement => (coveredOnly() ? row('Ads covered', 'count', plainCount(stats.covered)) : row('Ads dodged', 'count', plainCount(stats.dodged)));
   /** Covered ads get their own line, shown once there is one or while that mode is on. Never added to "ads dodged". */
   const coveredRow = (): HTMLElement[] =>
-    stats.covered > 0 || coverMode() ? [row('Covered, not dodged', 'covered', String(stats.covered))] : [];
+    !coveredOnly() && (stats.covered > 0 || coverMode()) ? [row('Covered, not dodged', 'covered', plainCount(stats.covered))] : [];
 
   function drawBody(view: PopupView): { top: HTMLElement[]; figures: HTMLElement[]; action: HTMLElement[]; bottom: HTMLElement[] } {
     let parts: HTMLElement[] = [];
@@ -143,7 +151,7 @@ export async function mountPopup(doc: Document, deps: PopupDeps): Promise<() => 
           doc,
           'div',
           { class: 'empty-tip', id: 'first-run' },
-          row('Ads dodged', 'count', '0'),
+          headline(),
           ...coveredRow(),
           el(
             doc,
@@ -152,7 +160,7 @@ export async function mountPopup(doc: Document, deps: PopupDeps): Promise<() => 
             privateWindow === null
               ? 'Nothing yet.'
               : privateWindow
-              ? "Nothing yet. Ads in private windows aren't counted. The first one anywhere else shows up here."
+              ? "Nothing yet. Ads in private windows aren't counted."
               : coverMode()
                 ? 'Nothing yet. Put a YouTube video on, and the first ad it covers shows up here.'
                 : 'Nothing yet. Put a YouTube video on, and the first ad it dodges shows up here.',
@@ -165,11 +173,15 @@ export async function mountPopup(doc: Document, deps: PopupDeps): Promise<() => 
           doc,
           'div',
           { class: view.dimmed ? 'hero ledger dimmed' : 'hero ledger' },
-          row('Ads dodged', 'count', String(stats.dodged)),
-          row('Refreshes it took', 'refreshes', String(stats.refreshes)),
-          row('Longest argument', 'longest', `${stats.longestFight} ${stats.longestFight === 1 ? 'refresh' : 'refreshes'}`),
+          headline(),
+          ...(coveredOnly() && stats.refreshes === 0
+            ? []
+            : [
+                row('Refreshes it took', 'refreshes', plainCount(stats.refreshes)),
+                row('Longest argument', 'longest', `${plainCount(stats.longestFight)} ${stats.longestFight === 1 ? 'refresh' : 'refreshes'}`),
+              ]),
           ...coveredRow(),
-          ...(milestoneText === null ? [] : [el(doc, 'p', { class: 'milestone', id: 'milestone' }, milestoneText)]),
+          ...(milestoneText === null || privateWindow !== false ? [] : [el(doc, 'p', { class: 'milestone', id: 'milestone' }, milestoneText)]),
         ),
       );
     }
@@ -182,13 +194,14 @@ export async function mountPopup(doc: Document, deps: PopupDeps): Promise<() => 
     const actions = el(doc, 'div', { class: 'actions' });
     // a first-time viewer sees what it does before being offered a way to let an ad play
     if (view.showFirstRun) {
-      const demo = el(doc, 'button', { id: 'demo-link', type: 'button', class: 'btn block' }, 'Watch the 10-second demo');
+      const demo = el(doc, 'button', { id: 'demo-link', type: 'button', class: 'btn primary block' }, 'Watch the 10-second demo');
       demo.addEventListener('click', () => deps.openWelcome());
       actions.append(demo);
     }
     if (view.primary !== null) {
       const action = view.primary.action;
-      const b = el(doc, 'button', { id: action === 'turn-on' ? 'turn-on' : 'let-this-play', type: 'button', class: 'btn primary block' }, view.primary.label);
+      // red is for what you came for: it doesn't ask you to let an ad in
+      const b = el(doc, 'button', { id: action === 'turn-on' ? 'turn-on' : 'let-this-play', type: 'button', class: action === 'turn-on' ? 'btn primary block' : 'btn block' }, view.primary.label);
       b.addEventListener('click', () => {
         if (action === 'turn-on') setEnabled(true);
         else void write({ [KEYS.command]: { kind: 'let-it-play', at: now(), ...(live?.tab === undefined ? {} : { tab: live.tab }) } });
@@ -204,6 +217,8 @@ export async function mountPopup(doc: Document, deps: PopupDeps): Promise<() => 
       });
       actions.append(b);
     }
+    // it lasts as long as the ad: say something in the room the button left
+    if (view.kind === 'letting-play') actions.append(el(doc, 'p', {}, "It's back to work on the next one."));
     parts.push(actions);
     const action = parts;
     parts = [];
@@ -283,6 +298,7 @@ export async function mountPopup(doc: Document, deps: PopupDeps): Promise<() => 
     if (late === privateWindow) return;
     privateWindow = late;
     if (late === false && reported) here = true;
+    rememberMilestone();
     render();
   });
 

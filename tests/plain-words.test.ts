@@ -171,7 +171,6 @@ describe('the history panel on the page', () => {
     const box = (sel: string): HTMLInputElement => document.querySelector(sel) as HTMLInputElement;
     it.each([
       ['#pack-name', '', /^Give the pack a name/],
-      ['.tier input.from', '1.5', /^The first group is for a new ad, so it has to start at 0\./],
       ['.tier textarea', '', /^Group 1 is empty\. Give it at least one line\./],
       ['.tier textarea', 'bell\u0007', /^One of the lines in group 1 has hidden characters in it\. Type that line again\./],
       ['#checking', '', /^"Right after a refresh" is empty/],

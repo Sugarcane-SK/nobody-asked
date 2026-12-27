@@ -252,8 +252,13 @@ try {
 
   // the error check above must be able to fail: log one on purpose and see it arrive
   await bidi.evaluate(pages.options, `(setTimeout(() => { throw new Error('smoke self-test'); }, 0), true)`);
-  await sleep(500);
-  check('the error check can see errors on add-on pages', (await addonProblems()).some((t) => t.includes('smoke self-test')));
+  // (a tab in the background runs its timers once a second in Firefox, so half a second could be too short)
+  let seen = false;
+  for (let i = 0; i < 12 && !seen; i++) {
+    await sleep(250);
+    seen = (await addonProblems()).some((t) => t.includes('smoke self-test'));
+  }
+  check('the error check can see errors on add-on pages', seen);
 
   const badge = await bidi.evaluate(pages.options, `chrome.action.getBadgeText({})`);
   check('toolbar badge is set by the background script', badge === 'ON', `badge "${badge}"`);

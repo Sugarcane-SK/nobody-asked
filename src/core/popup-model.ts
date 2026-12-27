@@ -102,7 +102,7 @@ export function popupView(
       ? quiet === null
         ? "It's on."
         : quiet
-        ? "It's on. What happens in a private window stays there, so there's no news here. The button on the cover still works."
+        ? "It's on. What happens in a private window stays there. The button on the cover still works."
         : "It's on, with nothing to dodge."
       : "It's on, but not in this tab. If this is YouTube, refresh the page.",
     dot: here ? 'ok' : 'off',

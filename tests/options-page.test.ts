@@ -84,7 +84,7 @@ describe('options page: general settings', () => {
     expect($<HTMLInputElement>('enabled').checked).toBe(true);
     expect($<HTMLInputElement>('sound').checked).toBe(false);
     expect($<HTMLInputElement>('pack-mild').checked).toBe(true);
-    expect($('custom-note').textContent).toContain("You haven't saved one of your own yet");
+    expect($('pack-custom').closest<HTMLElement>('.pack-card')?.hidden).toBe(true); // no pack of your own yet
   });
 
   it('saves toggles and the pack choice', async () => {
@@ -197,7 +197,7 @@ describe('options page: dodge history', () => {
 
   it('says plainly that no titles or links are stored', async () => {
     await mount();
-    expect($('history').textContent).toContain('It never stores video titles, links or account details.');
+    expect($('history').textContent).toContain('There are no video titles, links or account details in it.');
   });
 });
 
@@ -209,7 +209,7 @@ describe('options page: storage trouble and other tabs', () => {
     click('save-pack');
     await vi.waitFor(() => expect($('status').className).toContain('error'));
     expect($('status').textContent).toContain("That didn't save. Have another go");
-    expect($('custom-note').textContent).toContain("You haven't saved one of your own yet");
+    expect($('pack-custom').closest<HTMLElement>('.pack-card')?.hidden).toBe(true); // no pack of your own yet
     expect($<HTMLInputElement>('pack-mild').checked).toBe(true);
   });
 
@@ -227,7 +227,7 @@ describe('options page: storage trouble and other tabs', () => {
     expect($<HTMLInputElement>('sound').checked).toBe(true);
     expect($<HTMLInputElement>('pack-edgy').checked).toBe(true);
     await store.set({ [KEYS.customPack]: DEFAULT_PACK });
-    expect($('custom-note').textContent).toContain(DEFAULT_PACK.name);
+    expect($('pack-custom').closest('.pack-card')?.textContent).toContain(DEFAULT_PACK.name);
   });
 
   it('a later change here keeps what the other tab changed', async () => {
@@ -363,11 +363,11 @@ describe('options page: custom pack', () => {
 describe('options page: stats', () => {
   const stats = { dodged: 14, refreshes: 22, secondsDodged: 200, longestFight: 7, gaveUp: 1, since: 5 };
 
-  it('with no ads yet, says what will appear instead of offering a card of zeros', async () => {
+  it('with no ads yet, says what will appear instead of offering a card of zeros (the sample: tests/visual-review.test.ts)', async () => {
     const { store } = await mount();
     expect($('stats-empty').hidden).toBe(false);
     expect($('stats-filled').hidden).toBe(true);
-    for (const id of ['copy-card', 'post-x', 'reset-stats', 'stat-dodged']) expect($('stats-filled').contains($(id))).toBe(true);
+    for (const id of ['reset-stats', 'stat-dodged']) expect($('stats-filled').contains($(id))).toBe(true);
     await store.set({ [KEYS.stats]: stats });
     expect($('stats-empty').hidden).toBe(true);
     expect($('stats-filled').hidden).toBe(false);
@@ -487,10 +487,9 @@ describe('options page: sharing, packs, limits and reporting', () => {
 
   it('shows a sample line on every pack card and lets you choose a built-in pack', async () => {
     const { store } = await mount();
-    const samples = [...document.querySelectorAll('.pack-card .sample')].map((n) => n.textContent);
-    expect(samples).toHaveLength(7); // six built in, plus your own
+    const samples = [...document.querySelectorAll('.pack-card:not([hidden]) .sample')].map((n) => n.textContent);
+    expect(samples).toHaveLength(6); // your own joins them once it's saved
     expect(samples.every((s) => (s ?? '') !== '')).toBe(true);
-    expect(samples.at(-1)).toBe('Not saved yet');
     pickRadio('pack-corporate');
     await vi.waitFor(() => expect((store.data[KEYS.settings] as { packChoice: string }).packChoice).toBe('corporate'));
   });
@@ -818,24 +817,24 @@ describe('options page: the two ways of dealing with an ad', () => {
     expect(radio('mode-refresh').checked).toBe(true);
     expect(radio('mode-cover').checked).toBe(false);
     expect($('overview').textContent).toContain('Mute and cover');
-    expect($<HTMLSelectElement>('max-reloads').disabled).toBe(false);
+    expect($('max-reloads').closest('[hidden]:not(section)')).toBeNull();
   });
 
-  it('saves the choice, and greys out the refresh limit, which then does nothing', async () => {
+  it('saves the choice, and puts away the refresh limit, which then does nothing', async () => {
     const { store } = await mount();
     toggle('mode-cover', true);
     await vi.waitFor(() => expect(store.data[KEYS.settings]).toMatchObject({ mode: 'cover' }));
-    expect($<HTMLSelectElement>('max-reloads').disabled).toBe(true);
+    expect($('max-reloads').closest('[hidden]:not(section)')).not.toBeNull();
     toggle('mode-refresh', true);
     await vi.waitFor(() => expect(store.data[KEYS.settings]).toMatchObject({ mode: 'refresh' }));
-    expect($<HTMLSelectElement>('max-reloads').disabled).toBe(false);
+    expect($('max-reloads').closest('[hidden]:not(section)')).toBeNull();
   });
 
   it('follows a change made elsewhere', async () => {
     const { store } = await mount();
     await store.set({ [KEYS.settings]: { enabled: true, mode: 'cover' } });
     expect(radio('mode-cover').checked).toBe(true);
-    expect($<HTMLSelectElement>('max-reloads').disabled).toBe(true);
+    expect($('max-reloads').closest('[hidden]:not(section)')).not.toBeNull();
   });
 
   it('keeps covered ads out of "ads dodged", on a line of their own', async () => {
@@ -894,15 +893,14 @@ describe('options page: the two ways of dealing with an ad', () => {
     expect(copiedText[0]).toContain("In full screen it's set to refresh anyway.");
   });
 
-  it('greys the full screen choice out in "Mute and cover", which never refreshes anyway', async () => {
+  it('puts the full screen choice away in "Mute and cover", which never refreshes anyway, and brings it back up to date', async () => {
     const { store } = await mount();
-    expect(radio('fs-cover').disabled).toBe(false);
+    expect(radio('fs-cover').closest('[hidden]:not(section)')).toBeNull();
     toggle('mode-cover', true);
-    expect(radio('fs-cover').disabled).toBe(true);
-    expect(radio('fs-refresh').disabled).toBe(true);
+    expect(radio('fs-cover').closest('[hidden]:not(section)')).not.toBeNull();
     await store.set({ [KEYS.settings]: { enabled: true, mode: 'refresh', inFullScreen: 'refresh' } });
     expect(radio('fs-refresh').checked).toBe(true);
-    expect(radio('fs-refresh').disabled).toBe(false);
+    expect(radio('fs-refresh').closest('[hidden]:not(section)')).toBeNull();
   });
 });
 
@@ -994,7 +992,7 @@ describe('options page: the wait before refreshing', () => {
     select.dispatchEvent(new Event('change', { bubbles: true }));
     await vi.waitFor(() => expect(store.data[KEYS.settings]).toMatchObject({ refreshWait: 1000 }));
     await store.set({ [KEYS.settings]: { enabled: true, mode: 'cover' } });
-    await vi.waitFor(() => expect(select.disabled).toBe(true)); // nothing is refreshed there
+    await vi.waitFor(() => expect(select.closest('[hidden]:not(section)')).not.toBeNull()); // nothing is refreshed there
   });
 });
 
@@ -1038,6 +1036,7 @@ describe('options page: found by the audit', () => {
     const old = { name: 'From an older version', spotted: 'not tiers any more', cleared: ['x'] };
     const confirm = vi.fn(() => false);
     const { store } = await mount({ [KEYS.customPack]: old }, { confirm });
+    expect($('custom-note').hidden).toBe(false);
     expect($('custom-note').textContent).toContain("can't read");
     click('save-pack');
     await vi.waitFor(() => expect(confirm).toHaveBeenCalledTimes(1));
@@ -1046,7 +1045,7 @@ describe('options page: found by the audit', () => {
     confirm.mockReturnValue(true);
     click('save-pack');
     await vi.waitFor(() => expect(parseCustomPack(store.data[KEYS.customPack])).not.toBeNull());
-    expect($('custom-note').textContent).not.toContain("can't read");
+    expect($('custom-note').hidden).toBe(true);
     click('save-pack'); // now an ordinary save: no question
     await vi.waitFor(() => expect(statusText()).toContain('is saved'));
     expect(confirm).toHaveBeenCalledTimes(2);
@@ -1109,11 +1108,11 @@ describe('options page: found by the audit', () => {
     await vi.waitFor(() => expect(document.activeElement).toBe($('pack-name')));
 
     type('pack-name', 'ok');
-    const from = document.querySelectorAll<HTMLInputElement>('.tier input.from')[1]!;
+    const from = document.querySelector<HTMLInputElement>('.tier input.from')!;
     from.value = 'x';
     from.dispatchEvent(new Event('input', { bubbles: true }));
     click('save-pack');
-    await vi.waitFor(() => expect(document.activeElement).toBe(document.querySelectorAll('.tier input.from')[1]));
+    await vi.waitFor(() => expect(document.activeElement).toBe(document.querySelector('.tier input.from')));
   });
 
   it('tells screen readers the card is a picture', async () => {
@@ -1169,12 +1168,5 @@ describe('options page: figures and choices explain themselves (five reviews, 20
   it('says what the times in the history measure', async () => {
     await mount();
     expect($('history-filled').textContent).toContain('The clock starts when it spots the ad and stops when your video is back.');
-  });
-  it('every choice that is switched off in "Mute and cover" says when it applies', async () => {
-    await mount({ [KEYS.settings]: { mode: 'cover' } });
-    const off = [...document.querySelectorAll('.setting')].filter((row) => row.querySelector('input:disabled, select:disabled') !== null);
-    expect(off).toHaveLength(3);
-    // said once above the three of them since 26 December 2026 (tests/cards-and-dark.test.ts)
-    for (const row of off) expect(row.closest('.panel')?.previousElementSibling?.textContent).toBe('These only matter if you chose Refresh.');
   });
 });

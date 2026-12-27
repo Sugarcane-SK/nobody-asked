@@ -48,6 +48,7 @@ Only what you send yourself.
 
 - **The share buttons** open X, LinkedIn or Reddit in a new tab, with your number of ads dodged and a joke if you chose one. Your picture is copied, ready to paste. After that, their rules apply.
 - **Share image** hands the picture and the text to your computer's own share window.
+- **Post it on GitHub**, beside "Report a problem", is a plain link to this project's page for that. Nothing goes with it. You paste the report in yourself.
 - **Copy, Download, Export history and Report a problem** put text or a file on your computer. The report holds your numbers, your settings, your browser and system, and when each of your last ten ads came and what happened to it. The history file holds the time of every ad in the log. Read them before you send them to anyone.
 - **The browser's console** gets a line now and then about what the extension is doing: times, counts and your place in the video. It's for finding faults, it has no titles or links, and it goes when you close the tab.
 

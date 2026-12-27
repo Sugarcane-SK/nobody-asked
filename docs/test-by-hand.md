@@ -32,7 +32,7 @@ Please don't use a computer that belongs to somebody else. Chrome needs "Develop
 | T7 | In Settings, under "When an ad shows", choose "Mute and cover" | The ad is muted and covered until it ends, and the page doesn't refresh |
 | T8 | Go full screen, and wait for an ad | You stay in full screen, and the ad is covered. If YouTube offers Skip, it shows through the cover and works |
 | T9 | Switch the extension off | Nothing happens to any ad. They'll be thrilled |
-| T10 | In Settings, under "Stats & Sharing", copy or share your card, the picture that looks like a receipt. It appears once there's something to count | A picture with your numbers, and no video names |
+| T10 | In Settings, under "Stats & Sharing", copy or share your card, the picture that looks like a receipt. Until the first dodge it's only a sample, with nothing to press | A picture with your numbers, and no video names |
 | T11 | In a live stream, type in the chat during an ad | Your message isn't lost |
 | T12 | While the cover is up, press "Let this one play" | The ad plays with sound, and the page doesn't refresh |
 | T13 | Watch a video to its very end, and wait for an ad after it | The ad is covered, the page refreshes, and the video ends. Nothing plays twice, and it never starts again from the beginning |

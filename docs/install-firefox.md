@@ -39,7 +39,7 @@ Firefox removes an add-on installed this way whenever you close Firefox. After a
 
 Your settings, your numbers, your log and any jokes you wrote may be gone when that happens. Only the jokes can be put back. Before you close Firefox, in Settings:
 
-- Under "Roasts", open "Write or change "My own"" and press "Export as file". Later, "Import from file" brings them back.
+- Under "Roasts", open "Change my own roast pack" and press "Export as file". Later, "Import from file" brings them back.
 - Under "Dodge History", press "Export" beside "Export history" for a copy of the log to keep.
 
 You'll have to choose your settings again.

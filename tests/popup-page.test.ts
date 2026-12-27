@@ -452,8 +452,8 @@ describe('popup: "mute and cover" mode', () => {
   it('covered ads alone are not "nothing yet", and are not dodges', async () => {
     await mount({ [KEYS.settings]: { mode: 'cover' }, [KEYS.stats]: { covered: 2 } });
     expect(maybe('first-run')).toBeNull();
-    expect(text('count')).toBe('0');
-    expect(text('covered')).toBe('2');
+    // under their own name, as the big number: "0 ads dodged" says nothing here (0.17.0)
+    expect($('count').closest('.row')?.textContent).toBe('Ads covered2');
   });
 });
 
@@ -468,7 +468,7 @@ describe("popup: a dry line when the count passes a round number", () => {
 
   it("shows one line the first time the popup opens after 50, and not again", async () => {
     const first = await mount({ [KEYS.stats]: dodged(50) }, { rand: () => 0 });
-    expect(text("milestone")).toBe("That's 50 gone. Nobody asked for any of them.");
+    expect(text("milestone")).toBe("That's 50 gone. Nobody asked for them.");
     await vi.waitFor(() => expect(first.store.data[MILESTONE_KEY]).toBe(50));
     const again = await mount({ [KEYS.stats]: dodged(50), [MILESTONE_KEY]: 50 }, { rand: () => 0 });
     expect(maybe("milestone")).toBeNull();
@@ -539,7 +539,7 @@ describe("popup: first run and the milestone wording", () => {
 });
 
 describe('popup over a private window', () => {
-  const QUIET = "It's on. What happens in a private window stays there, so there's no news here. The button on the cover still works.";
+  const QUIET = "It's on. What happens in a private window stays there. The button on the cover still works.";
   const SETTINGS = { enabled: true, mode: 'cover', packChoice: 'mild', sound: false };
   const OTHERS_AD = { phase: 'covering', reloads: 0, at: 1_000_000, tab: 2, front: 1_000_000 - 100 };
   const inPrivate = (over: Partial<PopupDeps> = {}): Partial<PopupDeps> => ({ isPrivate: () => Promise.resolve(true), ...over });

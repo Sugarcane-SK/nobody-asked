@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EMPTY_STATS } from '../src/core/stats';
-import { cardContent, CARD_HEIGHT, CARD_WIDTH, drawStatsCard, type CardContext, type CardOptions, plainCount, plainDuration, receiptLines, shareText, wellFormed } from '../src/options/stats-card';
+import { cardContent, CARD_HEIGHT, CARD_WIDTH, drawStatsCard, type CardContext, type CardOptions, plainDuration, receiptLines, shareText, wellFormed } from '../src/options/stats-card';
+import { plainCount } from '../src/core/words';
 
 const stats = { dodged: 14, refreshes: 22, secondsDodged: 200, longestFight: 7, gaveUp: 0, covered: 0, since: 1 };
 
@@ -208,8 +209,8 @@ describe('odd values never reach the card or the post as they are', () => {
     expect(plainCount(0)).toBe('0');
     expect(plainCount(14)).toBe('14');
     expect(plainCount(14.9)).toBe('14');
-    expect(plainCount(1e21)).toBe('1000000000000000000000');
-    expect(plainCount(Number.MAX_VALUE)).toMatch(/^\d+$/);
+    expect(plainCount(1e21)).toBe('1,000,000,000,000,000,000,000');
+    expect(plainCount(Number.MAX_VALUE)).toMatch(/^[\d,]+$/);
     for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, -1, undefined as unknown as number]) expect(plainCount(bad)).toBe('0');
   });
 
@@ -220,10 +221,10 @@ describe('odd values never reach the card or the post as they are', () => {
 
   it('keeps exponents out of every card and the post text', () => {
     const c = cardContent(huge);
-    expect(c.big).toBe('1000000000000000000000');
+    expect(c.big).toBe('1,000,000,000,000,000,000,000');
     expect([c.big, ...c.rows].join('|')).not.toMatch(EXPONENT);
     expect(receiptLines(huge).flat().join('|')).not.toMatch(EXPONENT);
-    expect(shareText(huge)).toBe('I\'ve dodged 1000000000000000000000 YouTube ads. Nobody asked.');
+    expect(shareText(huge)).toBe('I\'ve dodged 1,000,000,000,000,000,000,000 YouTube ads. Nobody asked.');
     for (const style of ['receipt', 'classic', 'minimal'] as const) {
       const texts: string[] = [];
       const noop = () => ({ width: 0 });

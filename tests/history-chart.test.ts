@@ -16,7 +16,7 @@ describe('the rows of the chart', () => {
   it('sorts every ad into one row by how it went', () => {
     const log = [ad(), ad(), ad({ reloads: 2 }), ad({ reloads: 3 }), ad({ reloads: 9 }), ad({ reloads: 10 }), ad({ outcome: 'covered', reloads: 0 }), ad({ outcome: 'uncovered', reloads: 0 }), ad({ outcome: 'skipped', reloads: 0 }), ad({ outcome: 'left' })];
     expect(tally(chartRows(log))).toEqual({
-      'Took the hint': 2, 'Had to be told twice': 1, 'Gone in 3 to 9 goes': 2, 'Gone in 10 or more. Really.': 1, 'Talked to the cover': 1, 'You let it in': 2, "It's complicated": 1,
+      'Took the hint': 2, 'Had to be told twice': 1, 'Gone in 3 to 9 goes': 2, 'Gone in 10 or more. Really.': 1, 'Covered until it ended': 1, 'You let it in': 2, "It's complicated": 1,
     });
   });
   it('whatever happened to them, they add up to the big number at the top', () => {

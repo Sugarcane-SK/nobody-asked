@@ -3,7 +3,8 @@
 // ad, using the very same overlay code that runs on YouTube. All text goes in through textContent.
 
 import { createOverlay, type Overlay } from '../content/overlay';
-import { DEFAULT_SETTINGS, parseCustomPack, parseSettings, resolvePack } from '../core/settings';
+import type { RoastPack } from '../core/roasts';
+import { DEFAULT_SETTINGS, parseCustomPack, parseSettings, resolvePack, type Settings } from '../core/settings';
 import { KEYS, type KeyValueStore } from '../core/storage';
 import { showTheme } from '../ui/theme';
 
@@ -36,22 +37,48 @@ export async function mountWelcome(doc: Document, deps: WelcomeDeps): Promise<vo
   if (root === null) throw new Error('welcome page: #app not found');
 
   // the demo uses whichever roast pack the user has chosen (the mild one on a fresh install)
-  let settings = DEFAULT_SETTINGS;
-  let customPack = null as ReturnType<typeof parseCustomPack>;
+  const chosen: Chosen = { settings: DEFAULT_SETTINGS, customPack: null };
+  /** What the words on the page depend on. */
+  const words = (): string => JSON.stringify([chosen.settings.enabled, chosen.settings.mode, chosen.settings.inFullScreen]);
+  let drawn = '';
+  let playing = false;
+  // This page sends people to Settings itself, and they come back to it: it has to have heard what they chose. Not in the middle of the demo.
+  const draw = (): void => {
+    if (playing || words() === drawn) return;
+    drawn = words();
+    drawWelcome(doc, root, deps, chosen, (on) => {
+      playing = on;
+      if (!on) queueMicrotask(draw);
+    });
+  };
   if (deps.store !== null) {
     try {
       const saved = await deps.store.get([KEYS.settings, KEYS.customPack]);
-      settings = parseSettings(saved[KEYS.settings]);
-      showTheme(doc, settings.theme);
-      customPack = parseCustomPack(saved[KEYS.customPack]);
+      chosen.settings = parseSettings(saved[KEYS.settings]);
+      showTheme(doc, chosen.settings.theme);
+      chosen.customPack = parseCustomPack(saved[KEYS.customPack]);
     } catch {
       /* unreadable storage: the default pack is fine */
     }
     deps.store.subscribe((key, value) => {
-      if (key === KEYS.settings) showTheme(doc, parseSettings(value).theme);
+      if (key === KEYS.customPack) chosen.customPack = parseCustomPack(value);
+      if (key !== KEYS.settings) return;
+      chosen.settings = parseSettings(value);
+      showTheme(doc, chosen.settings.theme);
+      draw();
     });
   }
+  draw();
+}
 
+/** What the viewer has chosen, kept up to date while the page is open. */
+interface Chosen {
+  settings: Settings;
+  customPack: RoastPack | null;
+}
+
+function drawWelcome(doc: Document, root: HTMLElement, deps: WelcomeDeps, chosen: Chosen, demoRuns: (on: boolean) => void): void {
+  const { settings } = chosen;
   // The page describes what THIS install will do: on or off, and which of the two modes.
   const on = settings.enabled;
   const coverMode = settings.mode === 'cover';
@@ -97,6 +124,7 @@ export async function mountWelcome(doc: Document, deps: WelcomeDeps): Promise<vo
     for (const t of timers) clearTimeout(t);
     timers = [];
     running = false;
+    demoRuns(false);
     demoButton.removeAttribute('aria-disabled');
     demoButton.textContent = 'Play the demo again';
   };
@@ -106,13 +134,14 @@ export async function mountWelcome(doc: Document, deps: WelcomeDeps): Promise<vo
     for (const t of timers) clearTimeout(t); // the last step's light may still be waiting to go out
     timers = [];
     running = true;
+    demoRuns(true);
     // not hidden or disabled: either would drop the keyboard's place on the page
     demoButton.setAttribute('aria-disabled', 'true');
     demoButton.textContent = 'Playing the demo';
     demoNote.textContent = 'This is the real cover, on a pretend ad.';
     overlay ??= createOverlay({
       doc,
-      pack: resolvePack(settings, customPack),
+      pack: resolvePack(chosen.settings, chosen.customPack),
       onLetItPlay: () => {
         stopDemo();
         demoButton.focus(); // the button that was pressed is about to go
@@ -121,7 +150,7 @@ export async function mountWelcome(doc: Document, deps: WelcomeDeps): Promise<vo
           : 'That\'s the "Let this one play" button. On YouTube it stops the refreshing and lets the ad run.';
       },
     });
-    overlay.setPack(resolvePack(settings, customPack));
+    overlay.setPack(resolvePack(chosen.settings, chosen.customPack));
     showAd(true);
     lightUp(1);
     // on a low screen the end of the ad, with "Let this one play", is out of sight, and so are the steps. The ad
@@ -152,6 +181,7 @@ export async function mountWelcome(doc: Document, deps: WelcomeDeps): Promise<vo
       }, DEMO_STEP_MS),
       setTimeout(() => {
         overlay?.cleared(1, 16_000);
+        demoNote.textContent = 'That was the quick version. A real one takes about that long.';
         lightUp(3);
       }, DEMO_STEP_MS * 2),
       setTimeout(() => {
@@ -168,7 +198,7 @@ export async function mountWelcome(doc: Document, deps: WelcomeDeps): Promise<vo
   closeButton.addEventListener('click', () => deps.closeTab());
 
   // a page that refreshes by itself is hardest on somebody who hears it or steps through it key by key: they are named here
-  const noRefreshButton = el(doc, 'button', { type: 'button', class: 'btn' }, 'Open Settings');
+  const noRefreshButton = el(doc, 'button', { id: 'open-settings', type: 'button', class: 'btn' }, 'Open Settings');
   noRefreshButton.addEventListener('click', () => deps.openOptions());
   const noRefresh = el(
     doc,
@@ -193,6 +223,7 @@ export async function mountWelcome(doc: Document, deps: WelcomeDeps): Promise<vo
   ];
   const card = (title: string, ...items: HTMLElement[]): HTMLElement => el(doc, 'div', { class: 'panel' }, el(doc, 'h3', {}, title), el(doc, 'ul', {}, ...items));
 
+  const had = root.contains(doc.activeElement) ? doc.activeElement?.id : undefined;
   root.replaceChildren(
     el(
       doc,
@@ -270,8 +301,9 @@ export async function mountWelcome(doc: Document, deps: WelcomeDeps): Promise<vo
             {},
             coverMode
               ? 'The ad still runs behind the cover, so you wait as long as it lasts. Covered ads don\'t count as dodged.'
-              : 'It spares you the ad, not the wait: each refresh takes a few seconds.',
+              : 'It spares you the ad, not the wait. Your video is usually back in ten to fifteen seconds, and later if the ad keeps coming back.',
           ),
+          ...(coverMode || settings.inFullScreen === 'refresh' ? [] : [el(doc, 'li', {}, "In full screen it doesn't refresh, because that would drop you out of it. The ad is muted and covered until it ends, and you can still press Skip. Settings can change that.")]),
           el(doc, 'li', {}, "It works on YouTube's video pages, and it never phones home."),
           el(doc, 'li', {}, "YouTube says ad blocking goes against its terms. We don't know if it counts this. We have nothing to do with YouTube or Google."),
           el(doc, 'li', {}, 'Something off? In Settings, under About & Privacy, "Report a problem" copies a report you can post on our GitHub page.'),
@@ -281,4 +313,6 @@ export async function mountWelcome(doc: Document, deps: WelcomeDeps): Promise<vo
 
     el(doc, 'div', { class: 'buttons' }, optionsButton, closeButton),
   );
+  // drawn again: the keyboard stays where it was, or goes to the demo if that is gone
+  if (had !== undefined) (doc.getElementById(had) ?? demoButton).focus({ preventScroll: true });
 }

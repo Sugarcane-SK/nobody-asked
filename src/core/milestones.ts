@@ -2,6 +2,7 @@
 // decides what to show from the count and the last milestone it showed (a number, nothing else).
 
 import { MAX_COUNT } from './stats';
+import { plainCount } from './words';
 
 /** Where the last milestone shown is kept: a count, nothing else. Only the popup uses it, so it is not in the shared key list the page script carries. */
 export const MILESTONE_KEY = 'milestone';
@@ -32,10 +33,11 @@ export function decideMilestone(dodged: number, seen: number): { show: number | 
   return { show: passed > seen ? passed : null, keep: passed };
 }
 
+/** One line each in the popup, which has no room for more: Chrome cuts it off at 600 px. */
 export const MILESTONE_LINES: readonly string[] = [
-  "That's {n} gone. Nobody asked for any of them.",
-  "That's {n} gone. The ads will manage without you.",
-  "That's {n} gone. Somewhere an advertiser is sulking.",
+  "That's {n} gone. Nobody asked for them.",
+  "That's {n} gone. The ads will manage.",
+  "That's {n} gone. An advertiser is sulking.",
   "That's {n} gone. Do carry on.",
   "That's {n} gone. Still nobody asked.",
   "That's {n} gone. YouTube remains optimistic.",
@@ -44,5 +46,5 @@ export const MILESTONE_LINES: readonly string[] = [
 /** With the real count: by the time the popup is opened there may be a few more than the round number. */
 export function milestoneLine(dodged: number, rand: () => number): string {
   const line = MILESTONE_LINES[Math.min(MILESTONE_LINES.length - 1, Math.floor(rand() * MILESTONE_LINES.length))] ?? '';
-  return line.replace('{n}', String(dodged));
+  return line.replace('{n}', plainCount(dodged));
 }

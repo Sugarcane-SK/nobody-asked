@@ -275,7 +275,7 @@ describe('P4-6: odd stored values are printed plainly', () => {
       [KEYS.stats]: { dodged: 1e21, refreshes: 1e22, secondsDodged: 1e30, longestFight: 1e23, gaveUp: 1e24, covered: 1e25 },
       [KEYS.history]: [entry({ reloads: 1e21, durationMs: 1e40, adSeconds: 1e22 }), entry()],
     });
-    expect($('stat-dodged').textContent).toMatch(/^\d+$/);
+    expect($('stat-dodged').textContent).toMatch(/^[\d,]+$/);
     expect(pageText()).not.toMatch(/\de\+\d/);
     expect(pageText()).not.toContain('Infinity');
     expect(drawn.join('|')).not.toMatch(/\de\+\d/);
@@ -287,7 +287,7 @@ describe('P4-6: odd stored values are printed plainly', () => {
     }
     $('copy-share-text').click();
     await vi.waitFor(() => expect(copiedText).toHaveLength(1));
-    expect(copiedText[0]).toMatch(/^I've dodged \d+ YouTube ads/);
+    expect(copiedText[0]).toMatch(/^I've dodged [\d,]+ YouTube ads/);
   });
 });
 

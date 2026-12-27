@@ -81,14 +81,17 @@ body { background: var(--bg); color: var(--text); font: 14px/20px system-ui, -ap
    works, the total at full size, a torn-off rule, the smaller figures, and the one thing to press. */
 .slip { padding: 0 16px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; }
 .ledger, .empty-tip { padding: 8px 0; }
-.row { display: flex; align-items: baseline; gap: 8px; font-size: 14px; line-height: 32px; }
-.row span { color: var(--text-2); }
+/* Chrome cuts a popup off at 600 px, whatever it has to say. combinations/look.mjs measures the tallest: 583 */
+.row { display: flex; align-items: baseline; gap: 8px; font-size: 14px; line-height: 28px; }
+.row span { color: var(--text-2); white-space: nowrap; }
 .row .leader { flex: 1; min-width: 16px; border-bottom: 2px dotted var(--line-strong); transform: translateY(-3px); }
 .row b { line-height: 1; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.row:first-child { line-height: 40px; margin-bottom: 8px; padding-bottom: 16px; border-bottom: 1px dashed var(--line-strong); }
+.row:first-child { flex-wrap: wrap; line-height: 40px; margin-bottom: 8px; padding-bottom: 16px; border-bottom: 1px dashed var(--line-strong); }
+/* the only figure there is needs no rule under it: the button below brings its own */
+.row:first-child:last-child { margin-bottom: 0; padding-bottom: 8px; border-bottom: 0; }
 .row:first-child span { color: var(--text); font-size: 16px; font-weight: 600; }
 .row:first-child .leader { transform: translateY(-4px); }
-.row:first-child b { font-size: 48px; font-weight: 800; letter-spacing: -0.04em; }
+.row:first-child b { margin-left: auto; font-size: 48px; font-weight: 800; letter-spacing: -0.04em; }
 /* off: quieter, but still readable (the old 45% opacity fell under AA) */
 .ledger.dimmed .row span, .ledger.dimmed .row b { color: var(--muted); }
 .empty-tip p { margin: 0 0 8px; color: var(--text-2); font-size: 14px; }
@@ -106,6 +109,7 @@ body { background: var(--bg); color: var(--text); font: 14px/20px system-ui, -ap
 
 /* the slot keeps its height when the button comes and goes mid-dodge, so the popup never jumps */
 .actions { display: grid; gap: 8px; min-height: 56px; padding-top: 16px; border-top: 1px solid var(--line); }
+.actions p { margin: 0; align-self: center; color: var(--text-2); font-size: 14px; }
 .btn { font: inherit; font-size: 14px; font-weight: 600; min-height: 40px; padding: 0 12px; color: var(--text); background: transparent; border: 1px solid var(--control); border-radius: 4px; cursor: pointer; transition: background-color 120ms ease, border-color 120ms ease; }
 .btn:hover { border-color: var(--text); }
 .btn:active { background: var(--surface-2); }
@@ -123,7 +127,7 @@ select { appearance: none; padding: 0 40px 0 12px; background: var(--surface) va
 .pack select { font: inherit; font-size: 14px; width: 208px; height: 40px; color: var(--text); border: 1px solid var(--control); border-radius: 4px; cursor: pointer; }
 .pack select:hover { border-color: var(--text); }
 
-.foot { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); display: flex; align-items: center; gap: 16px; color: var(--muted); }
+.foot { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); display: flex; align-items: center; gap: 16px; color: var(--muted); }
 .foot #version { margin-left: auto; font-size: 12px; font-variant-numeric: tabular-nums; }
 .link { font: inherit; font-size: 14px; min-height: 28px; color: var(--text-2); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
 .link:hover { color: var(--text); text-decoration-color: var(--accent); }

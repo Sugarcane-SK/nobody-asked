@@ -85,7 +85,7 @@ describe('Settings, the welcome page and the popup keep to the grid', () => {
   // Owner, 26 December 2026: "Your Card" is as large as the other headings
   it('"Your Card" is a heading you can see, between the section title and the labels', () => {
     expect(rule('src/options/options.css', '.card-head h3')).toMatch(/font-size: 20px; line-height: 24px;/);
-    expect(readFileSync('src/options/page.ts', 'utf8')).toContain("el(doc, 'h3', {}, 'Your Card')");
+    expect(readFileSync('src/options/page.ts', 'utf8')).toContain("cardTitle = el(doc, 'h3', { id: 'card-title' })");
   });
 
   // Owner, 26 December 2026: text comes in a short list of sizes

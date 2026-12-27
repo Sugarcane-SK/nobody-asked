@@ -2,7 +2,7 @@
 
 Before anybody else used it, we asked for criticism. A lot of it.
 
-Every reviewer here was an AI model given a role and no history with the project. That has one big limit: they can read, run and argue, but they can't laugh, get bored, or be annoyed by the third cover in a row. For that we need you.
+Nearly every reviewer here was an AI model given a role and no history with the project. (The one from outside had seen it before.) That has one big limit: they can read, run and argue, but they can't laugh, get bored, or be annoyed by the third cover in a row. For that we need you.
 
 ## Which reviewer to ask?
 
@@ -24,6 +24,8 @@ So we ask for reviews, and then open a real browser anyway.
 | 25 December | Four, playing a copywriter, a designer, an accessibility specialist and a first-time installer | Jokes that came round too soon, and guides that took too much for granted |
 | 26 December | Twenty, one job each, with eight more to prove them wrong | 121 findings, 97 without the repeats. 67 held up and 29 were partly right |
 | 26 December | Two, on the fixes from that morning | One fix that got the address wrong for up to a minute, and a check that a broken download could still pass |
+| 26 and 27 December | Another AI, from outside, on four versions in a row | Six faults, nearly all about two windows doing something at the same moment |
+| 28 December | The same one, on how it looks, and then three of our own: a designer, a reader of the code, and one who only tried to break it | The receipt was too far down. A double click that did two things, a popup that was too tall, and about 25 smaller ones |
 
 ## Our favourites
 

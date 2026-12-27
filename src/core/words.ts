@@ -15,4 +15,13 @@ export const ordinal = (n: number): string => {
   return PLACES[n] || inWords(n) + ((teens ? '' : ['', 'st', 'nd', 'rd'][n % 10]) || 'th');
 };
 
+/**
+ * A stored count in figures, with a comma from a thousand on. Storage is untrusted: String() would print a huge number as
+ * "1e+21" and a broken one as "NaN", so anything unusable is 0 and nothing is ever an exponent.
+ */
+export function plainCount(n: number): string {
+  if (typeof n !== 'number' || !Number.isFinite(n) || n < 0) return '0';
+  return BigInt(Math.floor(n)).toLocaleString('en');
+}
+
 export const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);

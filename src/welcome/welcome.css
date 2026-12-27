@@ -1,6 +1,7 @@
 /* The welcome page shares options.css for colours and buttons but is one plain column. */
 main { display: block; max-width: 768px; padding: 32px 24px 0; }
-.brand { margin-bottom: 24px; }
+/* (all four sides: in a narrow window the settings page puts its own 12 to the left of it) */
+.brand { margin: 0 0 24px; }
 .brand .wordmark { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
 /* the same room above and below every section, the last buttons included */
 section { padding: 24px 0; }
@@ -32,7 +33,7 @@ h1 { margin: 0; font-size: clamp(40px, 9vw, 64px); font-weight: 800; letter-spac
    height so that both are in view, and in one too low for both the button goes on top. While the demo runs it is only greyed, so neither the page nor the keyboard loses its place. */
 .demo-frame { display: flex; flex-direction: column; align-items: flex-start; }
 .demo-frame > .btn { order: 1; justify-content: center; width: 100%; min-height: 56px; margin-top: 8px; font-size: 16px; }
-.demo-frame > .btn[aria-disabled] { opacity: 0.6; cursor: default; }
+.demo-frame > .btn[aria-disabled], .demo-frame > .btn[aria-disabled]:hover { color: var(--muted); background: transparent; border-color: var(--control); cursor: default; }
 .stage { position: relative; width: 100%; height: clamp(216px, calc(100vh - 448px), 400px); overflow: hidden; background: #1a1a22; color: #fff; border: 1px solid var(--line-strong); border-radius: 4px; }
 .fake-video { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; text-align: center; background: #0b0b10; color: #c4c4d0; }
 .fake-ad { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 16px 12%; text-align: center; font-weight: 700; font-size: clamp(16px, 3vw, 20px); line-height: 1.2; text-wrap: balance; }

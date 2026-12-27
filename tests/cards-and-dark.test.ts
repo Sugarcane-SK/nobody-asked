@@ -60,30 +60,20 @@ describe('What It Does, in three boxes', () => {
   const names = (panel: Element): (string | null | undefined)[] => [...panel.querySelectorAll('.setting')].map((row) => row.querySelector('b')?.textContent);
   it('puts what matters most first, and keeps what belongs together together', async () => {
     await mount({}, { incognito: { allowed: () => Promise.resolve(true), open: () => Promise.resolve() } });
-    const panels = [...document.querySelectorAll('#overview > .panel')];
+    const panels = [...document.querySelectorAll('#overview .panel')];
     expect(panels.map(names)).toEqual([
       ['Dodge ads', 'When an ad shows'],
       ['In full screen', 'Wait before refreshing', 'Give up after'],
       ['Light or dark', 'Chirp when an ad is dodged', 'Work in Incognito'],
     ]);
-    expect([...document.querySelectorAll('#overview > h3')].map((h) => h.textContent)).toEqual(['When It Refreshes', 'Extras']);
+    expect([...document.querySelectorAll('#overview h3')].map((h) => h.textContent)).toEqual(['When It Refreshes', 'Extras']);
     expect(document.querySelectorAll('#overview .setting')).toHaveLength(8);
   });
   it('Firefox gets its own last row in the same place', async () => {
     await mount();
-    expect(names([...document.querySelectorAll('#overview > .panel')][2] as Element)).toEqual(['Light or dark', 'Chirp when an ad is dodged', 'Private windows']);
+    expect(names([...document.querySelectorAll('#overview .panel')][2] as Element)).toEqual(['Light or dark', 'Chirp when an ad is dodged', 'Private windows']);
   });
-  it('says once, not three times, when the middle box matters, and a screen reader hears it on each', async () => {
-    await mount({ mode: 'cover' });
-    const words = document.getElementById('overview')?.textContent ?? '';
-    expect(words.match(/if you chose Refresh/g)).toHaveLength(1);
-    expect(document.getElementById('refresh-note')?.textContent).toBe('These only matter if you chose Refresh.');
-    const off = [...document.querySelectorAll('.setting')].filter((row) => row.querySelector('input:disabled, select:disabled') !== null);
-    expect(off).toHaveLength(3);
-    for (const row of off) expect(row.querySelector('[aria-describedby]')?.getAttribute('aria-describedby')).toMatch(/^refresh-note /);
-    // and on no other
-    expect(document.querySelectorAll('[aria-describedby~="refresh-note"]')).toHaveLength(3);
-  });
+  // the middle box is put away in "Mute and cover" since 28 December 2026: tests/visual-review.test.ts
 });
 
 // which page it marks: tests/one-page-at-a-time.test.ts
@@ -110,8 +100,8 @@ describe('smaller things', () => {
       for (const [, name, hex, said] of notes) expect(Math.abs(ratio(hex as string, box) - Number(said)), name).toBeLessThan(0.06);
     }
   });
-  it('the two and three way choices answer the pointer, but not when they are switched off', () => {
-    expect(css(OPTIONS)).toMatch(/\.seg label:hover input:not\(:checked\):not\(:disabled\) \+ span \{[^}]*var\(--surface-2\)/);
+  it('the two and three way choices answer the pointer', () => {
+    expect(css(OPTIONS)).toMatch(/\.seg label:hover input:not\(:checked\) \+ span \{[^}]*var\(--surface-2\)/);
   });
   it('Clear history has a line of its own, with a warning beside it, and keeps its red', async () => {
     await mount();

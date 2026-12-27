@@ -448,9 +448,6 @@ describe('the look', () => {
   it('Windows high contrast still shows which option is chosen', () => {
     for (const f of ['src/options/options.css', 'src/popup/popup.css']) expect(css(f), f).toMatch(/@media \(forced-colors: active\)/);
   });
-  it('the greyed tile fades its picture, not the words that say what to do', () => {
-    expect(css('src/options/options.css')).not.toMatch(/\.pack-card:has\(input:disabled\) \{[^}]*opacity/);
-  });
 });
 
 describe('the guides, for somebody who has never done this', () => {

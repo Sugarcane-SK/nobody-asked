@@ -97,7 +97,7 @@ section[hidden] { padding: 0; }
 /* the room under a section is the section's own, whatever happens to come last in it */
 section > :last-child, section > :last-child > :last-child { margin-bottom: 0; }
 /* with nothing to show yet, the line that says so is what comes last */
-section > .hint:has(+ [hidden]:last-child) { margin-bottom: 0; }
+section > .hint:has(+ [hidden]:last-child), section > .hint:has(~ [hidden]:last-child):not(:has(~ :not([hidden]))) { margin-bottom: 0; }
 h2 { margin: 0 0 24px; font-size: 28px; font-weight: 800; letter-spacing: -0.03em; line-height: 32px; }
 h3, h4 { margin: 16px 0 8px; font-size: 16px; }
 .hint { color: var(--muted); font-size: 14px; line-height: 20px; margin: 16px 0; max-width: 62ch; }
@@ -108,9 +108,8 @@ h2 + .hint { margin: -16px 0 24px; }
 /* settings that belong together lie in one box, under a name of their own */
 .panel { padding: 0 24px; background: var(--card); border: 1px solid var(--line); border-radius: 4px; }
 .group { margin: 32px 0 16px; font-size: 20px; line-height: 24px; }
-.group + .hint { margin: -12px 0 16px; }
 h2 + .group { margin-top: 0; }
-.panel + .panel, .ledger + .panel, .panel + .pair { margin-top: 16px; }
+.panel + .pair, #stats > * + #stats-filled { margin-top: 16px; }
 /* two boxes side by side, or one under the other where there's no room */
 .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; }
 .pair > .panel { margin: 0; padding: 24px; }
@@ -124,7 +123,6 @@ h2 + .group { margin-top: 0; }
 /* two explanations are two paragraphs */
 .setting .help + .help { margin-top: 8px; }
 .setting .seg { flex: none; }
-.setting select:disabled { opacity: 0.45; }
 
 .switch { position: relative; display: inline-block; width: 40px; height: 24px; flex: none; }
 .switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
@@ -151,8 +149,9 @@ textarea { resize: none; padding: 4px 12px; line-height: 24px; font-weight: 400;
 .tier .btn { margin-top: 4px; padding: 0; }
 
 .buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
-/* taking it with you, then a rule, then posting it */
+/* the words, then a rule, then posting them */
 .share .buttons + .buttons { padding-top: 16px; border-top: 1px solid var(--line); }
+.card-preview + .buttons { margin: -8px 0 24px; }
 .share .hint { margin-bottom: 0; }
 .post-words { margin-top: 0; font-size: 14px; line-height: 20px; font-weight: 600; }
 .post-words p { margin: 4px 0 0; font-weight: 400; color: var(--text-2); overflow-wrap: anywhere; }
@@ -172,6 +171,8 @@ textarea { resize: none; padding: 4px 12px; line-height: 24px; font-weight: 400;
 .ledger { padding: 24px 24px 0; }
 .total, .told #hist-headline { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.01em; line-height: 48px; }
 .total { margin-bottom: 8px; padding-bottom: 24px; border-bottom: 1px dashed var(--line-strong); }
+/* the only figure there is needs no rule under it: the foot below brings its own */
+.total:not(:has(~ .row:not([hidden]))) { margin-bottom: 0; padding-bottom: 16px; border-bottom: 0; }
 .total strong, .told #hist-episodes { margin-right: 4px; font-size: 48px; font-weight: 800; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
 .row { display: flex; align-items: baseline; gap: 8px; font-size: 14px; line-height: 40px; }
 .row span { color: var(--text-2); }
@@ -184,7 +185,7 @@ textarea { resize: none; padding: 4px 12px; line-height: 24px; font-weight: 400;
 .slip-foot .btn { margin-left: auto; }
 
 /* somebody's own name for a pack may be one very long word */
-#custom-note, .pack-card .sample { overflow-wrap: anywhere; }
+.pack-card .help, .pack-card .sample { overflow-wrap: anywhere; }
 
 /* the history says it in sentences */
 .told { padding: 24px; }
@@ -206,32 +207,27 @@ textarea { resize: none; padding: 4px 12px; line-height: 24px; font-weight: 400;
 .seg label + label { border-left: 1px solid var(--control); }
 .seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
 .seg span { display: block; padding: 8px 16px; font-size: 14px; line-height: 22px; font-weight: 600; color: var(--text-2); }
-.seg label:hover input:not(:checked):not(:disabled) + span { background: var(--surface-2); color: var(--fg); }
+.seg label:hover input:not(:checked) + span { background: var(--surface-2); color: var(--fg); }
 .seg input:checked + span { background: var(--fg); color: var(--bg); }
-.seg input:disabled { cursor: default; }
-.seg input:disabled + span { opacity: 0.45; }
 .seg input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* each pack card is a small picture of the cover, with its name underneath */
 .packs { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 24px 16px; margin-bottom: 16px; }
 .pack-card { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto 1fr; column-gap: 8px; border: 1px solid var(--control); border-radius: 4px; overflow: hidden; cursor: pointer; background: var(--card); }
-.pack-card:hover:not(:has(input:disabled)) { border-color: var(--fg); }
+.pack-card:hover { border-color: var(--fg); }
 .pack-card input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
-.pack-card .sample { border-bottom: 1px solid var(--line); grid-column: 1 / -1; grid-row: 1; display: flex; align-items: center; justify-content: center; min-height: 88px; padding: 12px 16px; background: #08080c; color: #fff; text-align: center; font-weight: 800; font-size: 16px; line-height: 20px; letter-spacing: -0.02em; }
-.pack-card b { grid-column: 1; grid-row: 2; padding: 12px 0 0 12px; font-size: 14px; line-height: 20px; }
-.pack-card .in-use { grid-column: 2; grid-row: 2; visibility: hidden; padding: 12px 12px 0 0; font-size: 12px; line-height: 20px; font-weight: 700; color: var(--accent); }
+.pack-card .sample { border-bottom: 1px solid var(--line); grid-column: 1 / -1; grid-row: 1; display: flex; align-items: center; justify-content: center; min-height: 88px; padding: 24px 16px; background: #08080c; color: #fff; text-align: center; font-weight: 800; font-size: 16px; line-height: 20px; letter-spacing: -0.02em; }
+.pack-card b { grid-column: 1 / -1; grid-row: 2; padding: 12px 12px 0; font-size: 14px; line-height: 20px; }
+/* on the corner of the picture, where it takes no room from the name */
+.pack-card .in-use { position: absolute; z-index: 1; top: 0; right: 0; visibility: hidden; padding: 0 8px; font-size: 12px; line-height: 20px; font-weight: 700; color: #fff; background: var(--accent-fill); }
 .pack-card .help { grid-column: 1 / -1; grid-row: 3; padding: 4px 12px 12px; }
 .pack-card:has(input:checked) .in-use { visibility: visible; }
 .pack-card:has(input:checked), .pack-card:has(input:checked):hover { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-/* only the picture fades: the words under it say what to do about it */
-.pack-card:has(input:disabled) { cursor: default; }
-.pack-card:has(input:disabled) .sample { color: #9a9aab; }
-.pack-card:has(input:disabled) input { cursor: default; }
 .pack-card:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px; }
 details#editor[open] { padding-bottom: 24px; }
 #editor > summary + .hint { margin-top: 0; }
 details#editor summary { cursor: pointer; padding: 16px 0; font-weight: 600; }
-.preview { margin-top: 24px; padding: 32px 16px; background: #08080c; color: #fff; text-align: center; font-weight: 800; font-size: 28px; line-height: 32px; letter-spacing: -0.025em; border-radius: 4px; }
+.preview { margin-top: 24px; padding: 32px 16px; background: #08080c; color: #fff; text-align: center; font-weight: 800; font-size: 28px; line-height: 32px; letter-spacing: -0.025em; border-radius: 4px; text-wrap: balance; }
 
 /* the diary: a box for each day, and in it a sentence for each ad with the time beside it */
 .view-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 32px 0 12px; }

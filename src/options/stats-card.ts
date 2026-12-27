@@ -1,7 +1,7 @@
 // The shareable stats card, in three designs, drawn on a canvas so it can be saved or copied as a
 // PNG with no network and no external assets. Only counts ever appear on a card.
 
-import { inWords } from '../core/words';
+import { inWords, plainCount } from '../core/words';
 import type { CardStyle } from '../core/settings';
 import { formatDuration, type Stats } from '../core/stats';
 
@@ -16,15 +16,6 @@ export interface CardContent {
   /** The figures, each with what it counts: [value, label]. */
   rows: [string, string][];
   footer: string;
-}
-
-/**
- * A stored count as plain digits. Storage is untrusted: String() would print a huge number as
- * "1e+21" and a broken one as "NaN", so anything unusable is 0 and nothing is ever an exponent.
- */
-export function plainCount(n: number): string {
-  if (typeof n !== 'number' || !Number.isFinite(n) || n < 0) return '0';
-  return BigInt(Math.floor(n)).toString();
 }
 
 /** formatDuration for any stored number: past this many seconds it would print an exponent. */
@@ -53,7 +44,12 @@ export interface CardOptions {
   gaveUp?: boolean;
   /** A roast line to print, or '' for none. */
   roast?: string;
+  /** Made-up figures, on the receipt only: the picture itself must say so. */
+  sample?: boolean;
 }
+
+/** What the sample receipt shows before the first dodge. */
+export const SAMPLE_STATS: Stats = { dodged: 36, refreshes: 82, secondsDodged: 1510, longestFight: 9, gaveUp: 0, covered: 0, since: 0 };
 
 /** The words of the classic card. */
 export function cardContent(stats: Stats, options: CardOptions = {}): CardContent {
@@ -423,7 +419,8 @@ function drawReceipt(ctx: CardContext, stats: Stats, options: CardOptions): void
       print: (y) => {
         drawMark(ctx, from, y, 46);
         print('NOBODY ASKED', from + 62, y + 35, '800 36px', ink, 'left', 270);
-        print(options.date ? options.date.toUpperCase() : 'OFFICIAL RECEIPT', to, y + 35, '500 22px', soft, 'right', 220);
+        if (options.sample) print('SAMPLE RECEIPT', to, y + 35, '800 24px', ink, 'right', 220);
+        else print(options.date ? options.date.toUpperCase() : 'OFFICIAL RECEIPT', to, y + 35, '500 22px', soft, 'right', 220);
       },
     },
     {
@@ -462,7 +459,7 @@ function drawReceipt(ctx: CardContext, stats: Stats, options: CardOptions): void
   });
   // the chosen roast takes the place of the thank-you line
   const roast = options.roast ? wrapped(`"${options.roast}"`, 38, 4) : [];
-  const words = roast.length > 0 ? roast : ['THANK YOU FOR NOT WATCHING'];
+  const words = roast.length > 0 ? roast : [options.sample ? 'SAMPLE. YOURS IS STILL BLANK.' : 'THANK YOU FOR NOT WATCHING'];
   parts.push(
     {
       height: tall(24) + (words.length - 1) * 29,

@@ -66,6 +66,8 @@ describe('privacy and safety: what the source is not allowed to contain', () => 
   });
 });
 
+/** A plain link under "If You Need a Hand" (28 December 2026). It carries nothing: the report is pasted by hand. */
+const REPORT = 'https://github.com/Sugarcane-SK/nobody-asked/issues/new/choose';
 const SHARE = [
   'http://www.w3.org/2000/svg',
   'https://www.linkedin.com/feed/',
@@ -79,10 +81,13 @@ describe('privacy and safety: web addresses', () => {
     const files = sourceFiles(join(ROOT, 'src', 'content'));
     for (const f of files) expect(code(f).match(/(?:https?:)?\/\/(?:\$\{|[a-z0-9-]+\.)[^\n]{0,60}/gi) ?? [], f).toEqual([]);
   });
-  it('outside the page script there are only the three share links and the name of the SVG format', () => {
+  it('outside the page script there are only the three share links, our own page for reporting a problem, and the name of the SVG format', () => {
     const files = sourceFiles(join(ROOT, 'src')).filter((f) => !f.includes(join('src', 'content')));
     const found = files.flatMap((f) => [...code(f).matchAll(/(?:https?:)?\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)+[^'"`\s)?]*/gi)].map((m) => m[0]));
-    expect([...new Set(found)].sort()).toEqual(SHARE);
+    expect([...new Set(found)].sort()).toEqual([...SHARE, REPORT].sort());
+  });
+  it('our own page is opened by a press, and is not told where from', () => {
+    expect(readFileSync(join(ROOT, 'src/options/page.ts'), 'utf8')).toContain(`href: '${REPORT}', target: '_blank', rel: 'noopener noreferrer'`);
   });
 });
 
