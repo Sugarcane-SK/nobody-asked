@@ -17,6 +17,7 @@ const TELLS: [string, RegExp][] = [
   ['a self-checkout', /unexpected item|bagging/i],
   ['an app that reports on itself', /success(fully)?\b|\bfailed\b|\bunable to\b|\binvalid\b|\berror\b|\bprocessing\b|\bloading\b|\bdetected\b|\binitiali[sz]|\bin progress\b|\bcompleted?\b|\bawaiting\b|\bsyncing\b|has been|please (try|wait|enter|select|check)|try again/i],
   ['a status light', /^(Refreshed|Refreshing|Checking|Muted|Paused|Saved|Loaded|Imported|Copied|Cleared|Done|Dodging|Letting)\b/],
+  ['a status light in Hinglish', /^(Refresh|Check|Mute|Load|Save) ho (gaya|raha)|\b(saaf|chalu|band)\. ?(Video|Ad|Mute)? ?(chalu|band)?\.?$/i],
   ['loading dots', /\.\.\.$/],
   ['a calculator', /(^|[^\d.:])1 (ad|refresh|second|minute|hour|time|line|group|of them)\b/],
 ];
@@ -51,7 +52,7 @@ describe('no bots', () => {
   });
 
   it('knows a bot when it hears one', () => {
-    for (const line of ['Still on hold. Its call is very important to itself.', 'Please hold while we see.', 'Resolved. Closing the ticket.', 'Unexpected item in the video.', 'Awaiting alignment...', 'Gone after 1 refresh.', 'Refreshed twice.', "That didn't save. Try again."]) expect(tell(line), line).not.toBe('');
+    for (const line of ['Still on hold. Its call is very important to itself.', 'Please hold while we see.', 'Resolved. Closing the ticket.', 'Unexpected item in the video.', 'Awaiting alignment...', 'Gone after 1 refresh.', 'Refreshed twice.', 'Refresh ho gaya. Gaya kya?', 'Ad saaf. Video chalu.', "That didn't save. Try again."]) expect(tell(line), line).not.toBe('');
     for (const line of ['Gone after one refresh.', 'Somebody paid for this. It wasn\'t us.', 'Give up after', 'A 21 refresh day']) expect(tell(line), line).toBe('');
   });
 });

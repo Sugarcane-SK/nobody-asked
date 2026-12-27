@@ -175,6 +175,12 @@ describe('popup: an episode in progress', () => {
       expect(text('status')).toContain("It's dodging an ad.");
       expect(text('status')).not.toContain(WHERE);
     });
+    it('counts from when it was opened, not from when a slow computer got it going', async () => {
+      const opened = clock - 6000;
+      await mount({ [KEYS.stats]: STATS, [KEYS.live]: live({ tab: 2, at: clock - 100, front: opened - 200 }) }, { openedAt: opened });
+      expect(text('status')).toBe("It's dodging an ad. Second go.");
+      expect(maybe('let-this-play')).not.toBeNull();
+    });
     it('left four seconds before is somewhere else', async () => {
       const { store } = await mount({ [KEYS.stats]: STATS });
       await store.set({ [KEYS.live]: live({ tab: 2, front: clock - 4000, at: clock }) });
@@ -527,5 +533,90 @@ describe("popup: first run and the milestone wording", () => {
   it("every milestone line reads as a mark passed, so it cannot look like the count is wrong", async () => {
     const { MILESTONE_LINES } = await import("../src/core/milestones");
     for (const line of MILESTONE_LINES) expect(line.startsWith("That's {n} gone. ")).toBe(true);
+  });
+});
+
+describe('popup over a private window', () => {
+  const QUIET = "It's on. What happens in a private window stays there, so there's no news here. The button on the cover still works.";
+  const SETTINGS = { enabled: true, mode: 'cover', packChoice: 'mild', sound: false };
+  const OTHERS_AD = { phase: 'covering', reloads: 0, at: 1_000_000, tab: 2, front: 1_000_000 - 100 };
+  const inPrivate = (over: Partial<PopupDeps> = {}): Partial<PopupDeps> => ({ isPrivate: () => Promise.resolve(true), ...over });
+
+  it('says that it says nothing, and never that there is nothing to dodge', async () => {
+    await mount({ [KEYS.stats]: STATS, [KEYS.settings]: SETTINGS }, inPrivate());
+    expect(text('status')).toBe(QUIET);
+    expect(maybe('let-this-play')).toBeNull();
+    expect(text('skip-next')).toBe('Let the next ad play');
+  });
+  it('and does not offer the ad of an ordinary window, there from the start or turning up later', async () => {
+    const { store } = await mount({ [KEYS.stats]: STATS, [KEYS.settings]: SETTINGS, [KEYS.live]: OTHERS_AD }, inPrivate());
+    expect(maybe('let-this-play')).toBeNull();
+    await store.set({ [KEYS.live]: { ...OTHERS_AD, reloads: 1 } });
+    expect(text('status')).toBe(QUIET);
+    expect(maybe('let-this-play')).toBeNull();
+  });
+  it('also where an older version was told to count it', async () => {
+    await mount({ [KEYS.stats]: STATS, [KEYS.settings]: { ...SETTINGS, countPrivate: true } }, inPrivate());
+    expect(text('status')).toBe(QUIET);
+  });
+  it('switched off, it says that first', async () => {
+    await mount({ [KEYS.stats]: STATS, [KEYS.settings]: { ...SETTINGS, enabled: false } }, inPrivate());
+    expect(text('status')).toBe("It's off. Ads play as normal.");
+  });
+  it('with nobody answering it still says what to do', async () => {
+    document.body.innerHTML = '<main id="app"></main>';
+    const store = memoryStore({ [KEYS.settings]: SETTINGS });
+    stop.push(await mountPopup(document, { store, openOptions: vi.fn(), openWelcome: vi.fn(), version: '9', now: () => clock, ...inPrivate() }));
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(text('status')).toBe("It's on, but not in this tab. If this is YouTube, refresh the page.");
+  });
+  it('on a first run it promises nothing it will not do: an ad there never shows up in the popup', async () => {
+    await mount({ [KEYS.settings]: SETTINGS }, inPrivate());
+    expect(text('first-run')).not.toContain('Put a YouTube video on');
+    expect(text('first-run')).toContain("Ads in private windows aren't counted.");
+    await mount({ [KEYS.settings]: SETTINGS });
+    expect(text('first-run')).toContain('Put a YouTube video on');
+  });
+  it('asks once and no more: an answer from an ordinary window is no use here', async () => {
+    const { store } = await mount({ [KEYS.stats]: STATS, [KEYS.settings]: SETTINGS }, inPrivate());
+    const asked: unknown[] = [];
+    store.subscribe((key, value) => { if (key === KEYS.ping && value !== 0) asked.push(value); });
+    await store.set({ [KEYS.live]: { phase: 'idle', reloads: 0, at: clock, tab: 2, front: 500 } });
+    await vi.advanceTimersByTimeAsync(9000);
+    expect(asked).toEqual([]);
+  });
+  it('another window reporting does not mean that anybody is here', async () => {
+    document.body.innerHTML = '<main id="app"></main>';
+    const store = memoryStore({ [KEYS.stats]: STATS, [KEYS.settings]: SETTINGS });
+    stop.push(await mountPopup(document, { store, openOptions: vi.fn(), openWelcome: vi.fn(), version: '9', now: () => clock, ...inPrivate() }));
+    await store.set({ [KEYS.live]: OTHERS_AD });
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(text('status')).toBe("It's on, but not in this tab. If this is YouTube, refresh the page.");
+  });
+  it('a browser that never answers does not keep the popup blank', async () => {
+    const opening = mount({ [KEYS.stats]: STATS, [KEYS.settings]: SETTINGS }, { isPrivate: () => new Promise<boolean>(() => {}) });
+    await vi.advanceTimersByTimeAsync(400);
+    await opening;
+    expect(text('status')).toBe("It's on, with nothing to dodge.");
+  });
+  it('a late yes still counts', async () => {
+    const opening = mount({ [KEYS.stats]: STATS, [KEYS.settings]: SETTINGS, [KEYS.live]: OTHERS_AD }, { isPrivate: () => new Promise((r) => setTimeout(r, 900, true)) });
+    await vi.advanceTimersByTimeAsync(400);
+    await opening;
+    expect(text('status')).not.toBe(QUIET);
+    await vi.advanceTimersByTimeAsync(600);
+    expect(text('status')).toBe(QUIET);
+    expect(maybe('let-this-play')).toBeNull();
+  });
+  it('what is saved while the browser is being asked is not missed', async () => {
+    document.body.innerHTML = '<main id="app"></main>';
+    const store = memoryStore({ [KEYS.stats]: STATS, [KEYS.settings]: SETTINGS });
+    const isPrivate = async (): Promise<boolean> => { await store.set({ [KEYS.stats]: { ...STATS, dodged: 8 } }); return false; };
+    stop.push(await mountPopup(document, { store, openOptions: vi.fn(), openWelcome: vi.fn(), version: '9', now: () => clock, isPrivate }));
+    expect(text('count')).toBe('8');
+  });
+  it('a browser that will not say counts as an ordinary window', async () => {
+    await mount({ [KEYS.stats]: STATS, [KEYS.settings]: SETTINGS }, { isPrivate: () => Promise.reject(new Error('no')) });
+    expect(text('status')).toBe("It's on, with nothing to dodge.");
   });
 });

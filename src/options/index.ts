@@ -28,7 +28,12 @@ if (store === null) {
     shareImage: systemShare(navigator),
     version: chrome.runtime.getManifest().version,
     browser: navigator.userAgent,
-    privateCountingAllowed: !isFirefoxExtension(chrome.runtime),
+    ...(isFirefoxExtension(chrome.runtime) ? {} : {
+      incognito: {
+        allowed: async () => chrome.extension.isAllowedIncognitoAccess(),
+        open: async () => void (await chrome.tabs.create({ url: `chrome://extensions/?${new URLSearchParams({ id: chrome.runtime.id }).toString()}` })),
+      },
+    }),
     openUrl: (url) => void chrome.tabs.create({ url }),
     readFile: (file) => file.text(),
     confirm: (message) => window.confirm(message),

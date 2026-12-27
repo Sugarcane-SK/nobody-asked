@@ -317,7 +317,7 @@ describe('texts that are copied out', () => {
   it('the report names every setting that can matter to a bug', () => {
     const at = (over: object): string => problemReport({ version: '1', browser: 'b', settings: { ...DEFAULT_SETTINGS, ...over }, history: [] });
     const base = at({});
-    for (const over of [{ enabled: false }, { mode: 'cover' }, { inFullScreen: 'refresh' }, { countPrivate: true }, { refreshWait: 0 }, { refreshWait: 500 }, { packChoice: 'edgy' }, { packChoice: 'custom' }, { sound: true }, { maxReloads: 5 }]) {
+    for (const over of [{ enabled: false }, { mode: 'cover' }, { inFullScreen: 'refresh' }, { refreshWait: 0 }, { refreshWait: 500 }, { packChoice: 'edgy' }, { packChoice: 'custom' }, { sound: true }, { maxReloads: 5 }]) {
       expect(at(over), JSON.stringify(over)).not.toBe(base);
     }
   });

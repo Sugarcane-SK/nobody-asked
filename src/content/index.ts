@@ -18,7 +18,6 @@ import { parseStats, recordCleared, recordCovered, recordGaveUp, recordTimedOut,
 import { chromeLocalStore, KEYS } from '../core/storage';
 import { getVideoId } from '../core/video-url';
 import { createDomPlayerPort, findPlayer } from './detector';
-import { isFirefoxExtension, mayRecord } from '../core/private-windows';
 import { createOverlay, HOST_ID } from './overlay';
 import { playDodgeSound } from './sound';
 
@@ -65,6 +64,10 @@ async function start(): Promise<void> {
   // overwriting the other's update.
   // The page shares these locks and could hold one for ever, so the wait has an end.
   const LOCK_WAIT_MS = 2000;
+  // In Firefox the page's side of the browser, which keeps the lock, may not touch a function or a promise of ours, only
+  // ones handed over to it (tried in Firefox 162). Until 0.16.3 it let go at once, and of two ads saved together one was lost.
+  const { exportFunction } = globalThis as { exportFunction?: <F>(f: F, to: Window) => F };
+  const handOver = typeof exportFunction === 'function' ? exportFunction : undefined;
   let queue: Promise<void> = Promise.resolve();
   const updateKey = <T,>(key: string, parse: (raw: unknown) => T, update: (value: T, when: number) => T, since: (value: T, at: number) => T = (value) => value): void => {
     if (kv === null) return;
@@ -86,17 +89,21 @@ async function start(): Promise<void> {
     queue = queue
       .then(async () => {
         let began = false;
+        let saving = Promise.resolve();
         const stop = new AbortController();
         const late = setTimeout(() => stop.abort(), LOCK_WAIT_MS); // (one already granted isn't taken back)
         try {
-          await navigator.locks.request(`nobody-asked:${key}`, { signal: stop.signal }, () => {
+          const turn = (): Promise<void> => {
             began = true;
-            return run();
-          });
-        } catch (err) {
+            saving = run();
+            return handOver === undefined ? saving : new window.Promise(handOver((done: () => void) => void saving.then(() => done(), () => done()), window));
+          };
+          await navigator.locks.request(`nobody-asked:${key}`, { signal: stop.signal }, handOver?.(turn, window) ?? turn);
+          await saving;
+        } catch {
           // No lock to be had (the browser has none, refused the request, or something kept it too long): an update made
-          // without it beats an update lost. One that did begin under the lock is not repeated.
-          if (began) throw err;
+          // without it beats an update lost. One that did begin is not repeated, only waited for.
+          if (began) return saving;
           await run();
         } finally {
           clearTimeout(late);
@@ -106,12 +113,10 @@ async function start(): Promise<void> {
         /* a failed stat or history update must never affect watching */
       });
   };
-  // In a private window an ad is dodged as usual but leaves nothing behind unless the viewer chose
-  // to count it (never in Firefox). Read at the time of each write, so a change applies at once.
+  // In a private window an ad is dodged as usual but leaves nothing behind.
   const api = (globalThis as { chrome?: typeof chrome }).chrome;
   const privateWindow = api?.extension?.inIncognitoContext === true;
-  const firefox = isFirefoxExtension(api?.runtime);
-  const keeps = (): boolean => mayRecord(privateWindow, settings.countPrivate, firefox);
+  const keeps = (): boolean => !privateWindow;
   const bumpStats = (update: (s: Stats, now: number) => Stats): void => {
     if (keeps()) updateKey(KEYS.stats, parseStats, update, statsSince);
   };

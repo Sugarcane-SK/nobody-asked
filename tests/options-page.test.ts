@@ -906,20 +906,79 @@ describe('options page: the two ways of dealing with an ad', () => {
   });
 });
 
-describe('options page: counting in private windows', () => {
-  it('offers to count Incognito ads, off by default, and saves the choice', async () => {
-    const { store } = await mount();
-    expect($<HTMLInputElement>('countPrivate').checked).toBe(false);
-    expect($('overview').textContent).toContain('Count ads in Incognito');
-    toggle('countPrivate', true);
-    await vi.waitFor(() => expect(store.data[KEYS.settings]).toMatchObject({ countPrivate: true }));
-    await store.set({ [KEYS.settings]: { enabled: true, countPrivate: false } }); // changed elsewhere
-    await vi.waitFor(() => expect($<HTMLInputElement>('countPrivate').checked).toBe(false));
-  });
+// The owner, 27 December 2026: a switch says what it is for, and people find their own way from there. And one switch, not two:
+// ads there are never counted.
+describe('options page: working in private windows at all', () => {
+  const EDGE = 'Mozilla/5.0 (Windows NT 10.0) Chrome/159.0 Safari/537.36 Edg/159.0';
+  const incognito = (allowed: boolean | Promise<boolean>, opening: () => Promise<void> = () => Promise.resolve()) => ({ allowed: () => Promise.resolve(allowed), open: vi.fn(opening) });
+  const row = (): HTMLElement => $('work-private').closest('.setting') as HTMLElement;
+  const press = (): void => $('work-private').click();
 
-  it('in Firefox says private ads are never counted, and offers no switch', async () => {
-    await mount({}, { privateCountingAllowed: false });
-    expect(document.getElementById('countPrivate')).toBeNull();
+  it('not allowed yet: the switch is off, and says what happens when it is pressed', async () => {
+    await mount({}, { incognito: incognito(false) });
+    expect($<HTMLInputElement>('work-private').checked).toBe(false);
+    expect(row().querySelector('b')?.textContent).toBe('Work in Incognito');
+    expect(row().textContent).toContain('Ads there play as normal');
+    expect(row().textContent).toContain('"Allow in Incognito"');
+    expect(row().textContent).toContain('this page will close');
+    expect(row().textContent).toContain('refresh any YouTube tab you have open there'); // it is not in those yet
+    expect(row().textContent).not.toContain('InPrivate');
+    expect($('work-private').getAttribute('aria-label')).toBe('Work in Incognito');
+  });
+  it('allowed: the switch is on, and it says that nothing is counted there', async () => {
+    await mount({}, { incognito: incognito(true) });
+    expect($<HTMLInputElement>('work-private').checked).toBe(true);
+    expect(row().textContent).not.toContain('play as normal');
+    expect(row().textContent).toContain('Ads are dodged there too');
+    expect(row().textContent).toContain('already open there');
+    expect(row().textContent).toContain('never counted or logged');
+    expect(document.querySelectorAll('#overview input[type="checkbox"]')).toHaveLength(3); // dodge ads, the chirp and this: one switch for private windows
+  });
+  it.each([true, false])('pressed, it opens the page of the browser and stays as it is (%s): only the browser can change it', async (allowed) => {
+    const deps = incognito(allowed);
+    const { store } = await mount({}, { incognito: deps });
+    const heard: string[] = [];
+    for (const type of ['input', 'change']) $('work-private').addEventListener(type, () => heard.push(type));
+    press();
+    expect(heard).toEqual([]); // nothing that would tell a screen reader it had moved
+    expect(deps.open).toHaveBeenCalledTimes(1);
+    expect($<HTMLInputElement>('work-private').checked).toBe(allowed);
+    expect(store.data[KEYS.settings]).toBeUndefined(); // it is no setting of ours
+  });
+  it('a browser that will not open that page: it says where to go', async () => {
+    await mount({}, { incognito: incognito(false, () => Promise.reject(new Error('no'))) });
+    press();
+    await vi.waitFor(() => expect($('status').textContent).toContain('chrome://extensions'));
+  });
+  it('in Edge it uses the words that are on the page in Edge', async () => {
+    await mount({}, { incognito: incognito(true), browser: EDGE });
+    expect($('overview').textContent).toContain('Work in InPrivate');
+    expect($('overview').textContent).not.toContain('Incognito');
+    await mount({}, { incognito: incognito(false, () => Promise.reject(new Error('no'))), browser: EDGE });
+    expect(row().textContent).toContain('"Allow in InPrivate"');
+    press();
+    await vi.waitFor(() => expect($('status').textContent).toContain('"Allow in InPrivate"'));
+    expect(document.body.textContent).not.toContain('Incognito');
+  });
+  it('a browser that fails to answer: it does not guess', async () => {
+    await mount({}, { incognito: { allowed: () => Promise.reject(new Error('no')), open: vi.fn() } });
+    expect(row().textContent).not.toContain('play as normal');
+    expect(row().textContent).not.toContain('are dodged there');
+    expect(row().textContent).toContain('Only your browser can change this');
+  });
+  it('a slow answer is still used, and none at all does not keep the page blank', async () => {
+    let answer: (yes: boolean) => void = () => {};
+    const began = performance.now();
+    await mount({}, { incognito: { allowed: () => new Promise((r) => (answer = r)), open: vi.fn() } });
+    expect(performance.now() - began).toBeLessThan(1500);
+    expect(row().textContent).not.toContain('play as normal');
+    expect($<HTMLInputElement>('work-private').checked).toBe(false);
+    answer(true);
+    await vi.waitFor(() => expect($<HTMLInputElement>('work-private').checked).toBe(true));
+  });
+  it('Firefox has its own row, with no switch', async () => {
+    await mount();
+    expect(document.getElementById('work-private')).toBeNull();
     expect($('overview').textContent).toContain("Firefox doesn't let add-ons keep anything from private windows");
   });
 });
@@ -1071,7 +1130,7 @@ describe('options page: plain wording', () => {
     expect($('replay-tour').getAttribute('aria-label')).toBe('Open the welcome page again');
     expect(all).toContain("The video didn't come back after one refresh.");
     expect(all).toContain("It tried to dodge it, and it didn't work.");
-    expect(all).toContain('never counted, logged or shown in the popup');
+    expect(all).toContain('never counted or logged');
     expect(all).not.toMatch(/\breload(s|ed|ing)? the page\b/i);
   });
 

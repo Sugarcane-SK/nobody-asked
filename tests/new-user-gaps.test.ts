@@ -24,7 +24,7 @@ const episode = (i: number) => ({ at: 1_790_000_000_000 + i * 60_000, kind: 'pre
 beforeEach(() => void (document.body.innerHTML = '<main id="app"></main>'));
 afterEach(() => vi.useRealTimers());
 
-async function options(stored: Record<string, unknown> = {}) {
+async function options(stored: Record<string, unknown> = {}, over: Partial<PageDeps> = {}) {
   const store = memoryStore({ [KEYS.stats]: stats, ...stored });
   const copied: string[] = [];
   const opened: string[] = [];
@@ -32,6 +32,7 @@ async function options(stored: Record<string, unknown> = {}) {
     store, version: '1', browser: 'test', download: () => {}, copyImage: async () => {}, copyText: async (t: string) => void copied.push(t),
     openUrl: (u: string) => void opened.push(u), readFile: async () => '', confirm: () => true,
     makeCanvas: () => Object.assign(document.createElement('canvas'), { getContext: () => null, toBlob: (done: (b: Blob) => void) => done(new Blob(['png'])) }),
+    ...over,
   } as unknown as PageDeps);
   return { store, copied, opened };
 }
@@ -99,9 +100,10 @@ describe('2. "Times surrendered" can be taken off the receipt like the other lin
 });
 
 it('3. Incognito: says the browser has to allow it first, and where', async () => {
-  await options();
-  const help = $('countPrivate').closest('.setting')?.querySelector('.help')?.textContent ?? '';
-  expect(help).toMatch(/^Chrome keeps extensions out of Incognito until you allow it\. Go to chrome:\/\/extensions, press "Details" and turn on "Allow in Incognito"\./);
+  await options({}, { incognito: { allowed: () => Promise.resolve(false), open: () => Promise.resolve() } });
+  const help = $('work-private').closest('.setting')?.querySelector('.help')?.textContent ?? '';
+  expect(help).toContain('Only your browser can change this');
+  expect(help).toContain('"Allow in Incognito"');
 });
 
 describe('4. "Let the next ad play" says when it runs out', () => {

@@ -47,7 +47,7 @@ What to expect
 - If you're typing anything, whether it's a search, a comment or a chat message, an ad that starts then is only muted and covered. It stays that way until the ad break is over, even if you stop typing. After that, ads are dodged as usual.
 - A comment, a reply or a chat message you've started counts for as long as it's there. A search counts until about ten seconds after your last key, or until you click out of the box.
 - If you reload the page yourself, the video starts wherever YouTube starts it. This only puts you back after its own refreshes.
-- In Incognito it only runs if you allow it. In chrome://extensions, press "Details" on the Nobody Asked card, and turn on "Allow in Incognito". Reload open tabs afterwards. Ads there are dodged but not counted, unless you turn on "Count ads in Incognito" in Settings.
+- In Incognito it only runs if you allow it. In chrome://extensions, press "Details" on the Nobody Asked card, and turn on "Allow in Incognito". Reload open tabs afterwards. Ads there are dodged, but never counted. ("Work in Incognito" in Settings takes you to the same page.)
 - Chrome may ask you to "disable developer mode extensions" when it starts. Choose to keep it.
 
 

@@ -195,6 +195,56 @@ describe('page script: what you clear stays cleared', () => {
     expect(ats(chrome)).not.toContain(YESTERDAY);
     expect(chrome.data[KEYS.historyCleared]).toBeGreaterThan(0);
   });
+  // Found in a real Firefox with two windows, 2026-12-27: its lock had never held, and one of two ads saved together was lost.
+  // There the page's side may touch neither a function nor a promise of ours, unless it is handed over.
+  it('in Firefox the lock is held until the saving is done, and a failed save lets go of it', async () => {
+    const chrome = stubChrome({ [KEYS.settings]: COVER });
+    class PagePromise<T> extends Promise<T> {}
+    const page = window as unknown as { Promise: unknown };
+    const before = page.Promise;
+    const handedOver = new WeakSet<object>();
+    vi.stubGlobal('exportFunction', <F extends (...args: never[]) => unknown>(f: F): F => { const g = ((...args: never[]) => f(...args)) as F; handedOver.add(g); return g; });
+    // saving takes a moment, or a lock let go at once would look just as good
+    const quick = chrome.set.getMockImplementation() as (items: Record<string, unknown>) => Promise<void>;
+    chrome.set.mockImplementation(async (items: Record<string, unknown>) => { await new Promise((r) => setTimeout(r, 50)); await quick(items); });
+    const told: string[] = [];
+    const request = async (name: string, _options: unknown, save: () => unknown): Promise<void> => {
+      if (!handedOver.has(save)) throw new Error('Permission denied to access property "then"');
+      const held = save();
+      if (!(held instanceof PagePromise)) throw new Error('Permission denied to access property "then"');
+      await held;
+      told.push(`${name} let go, ${(chrome.data[name.replace('nobody-asked:', '')] === undefined ? 'nothing saved' : 'saved')}`);
+    };
+    vi.stubGlobal('navigator', Object.assign(Object.create(navigator) as object, { locks: { request } }));
+    try {
+      page.Promise = PagePromise;
+      await covered();
+      expect(ats(chrome)).toHaveLength(1); // once, not twice
+      expect(told).toContain('nobody-asked:history let go, saved');
+      expect(told).toContain('nobody-asked:stats let go, saved');
+      told.length = 0;
+      const { set } = chrome.api.storage.local;
+      chrome.api.storage.local.set = vi.fn(() => Promise.reject(new Error('full')));
+      ad(true);
+      await vi.advanceTimersByTimeAsync(300);
+      ad(false);
+      await vi.advanceTimersByTimeAsync(3000);
+      expect(told.filter((t) => t.includes('history'))).toHaveLength(1);
+      chrome.api.storage.local.set = set;
+    } finally {
+      page.Promise = before;
+    }
+  });
+  it('in Chrome too the lock is held until the saving is done', async () => {
+    const chrome = stubChrome({ [KEYS.settings]: COVER });
+    const quick = chrome.set.getMockImplementation() as (items: Record<string, unknown>) => Promise<void>;
+    chrome.set.mockImplementation(async (items: Record<string, unknown>) => { await new Promise((r) => setTimeout(r, 50)); await quick(items); });
+    let savedWhenLetGo: unknown = null;
+    const request = async (name: string, _options: unknown, save: () => Promise<void>): Promise<void> => { await save(); if (name.endsWith(':history')) savedWhenLetGo = structuredClone(chrome.data[KEYS.history]); };
+    vi.stubGlobal('navigator', Object.assign(Object.create(navigator) as object, { locks: { request } }));
+    await covered();
+    expect(savedWhenLetGo).toHaveLength(1);
+  });
   it('clearing one leaves the other alone, and with nothing ever cleared nothing goes', async () => {
     const chrome = stubChrome({ [KEYS.settings]: COVER, [KEYS.history]: OLD_ADS, [KEYS.stats]: OLD_STATS, [KEYS.historyCleared]: YESTERDAY + 1000 });
     await covered();

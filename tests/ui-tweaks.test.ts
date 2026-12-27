@@ -45,7 +45,7 @@ describe('sharing', () => {
 
 describe('screen readers', () => {
   it('every setting is described by the help text beside it', async () => {
-    await options({ privateCountingAllowed: true } as Partial<PageDeps>);
+    await options({ incognito: { allowed: () => Promise.resolve(true), open: () => Promise.resolve() } });
     const rows = [...document.querySelectorAll('#overview .setting')];
     expect(rows.length).toBe(8);
     for (const row of rows) {
@@ -58,7 +58,7 @@ describe('screen readers', () => {
     expect(new Set(all).size).toBe(all.length);
   });
   it('a row with nothing to set (Firefox private windows) is left alone', async () => {
-    await options({ privateCountingAllowed: false } as Partial<PageDeps>);
+    await options();
     expect(document.querySelectorAll('#overview .setting').length).toBe(8);
     expect(document.querySelectorAll('#overview [aria-describedby]').length).toBe(7);
   });

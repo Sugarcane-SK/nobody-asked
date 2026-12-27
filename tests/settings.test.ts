@@ -31,7 +31,6 @@ describe('parseSettings', () => {
       theme: 'light',
       mode: 'refresh',
       inFullScreen: 'cover',
-      countPrivate: false,
       refreshWait: 'read',
       packChoice: 'corporate',
       sound: true,
@@ -52,7 +51,7 @@ describe('parseSettings', () => {
 
   it('is on, mild and silent by default, keeps refreshing up to 40, and shares the receipt', () => {
     expect(DEFAULT_SETTINGS).toEqual({
-      enabled: true, theme: 'light', mode: 'refresh', inFullScreen: 'cover', countPrivate: false, refreshWait: 'read', packChoice: 'mild', sound: false, maxReloads: 40, cardStyle: 'receipt',
+      enabled: true, theme: 'light', mode: 'refresh', inFullScreen: 'cover', refreshWait: 'read', packChoice: 'mild', sound: false, maxReloads: 40, cardStyle: 'receipt',
       cardDate: false, cardAdTime: true, cardRefreshes: true, cardLongest: true, cardGaveUp: true, cardRoast: '', roastOnCard: true, roastInText: true,
     });
   });

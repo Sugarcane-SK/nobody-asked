@@ -44,8 +44,8 @@ export interface PageDeps {
   version: string;
   /** The browser's own description, used only in the report the user chooses to copy. */
   browser: string;
-  /** False in Firefox, where nothing from private windows may be kept. Defaults to true. */
-  privateCountingAllowed?: boolean;
+  /** Whether the browser lets the extension into private windows, and the browser's own page where that is set. Not in Firefox. */
+  incognito?: { allowed(): Promise<boolean>; open(): Promise<void> };
   /** Open a website in a new tab. Called only from the share buttons, only on a click. */
   openUrl(url: string): void;
   readFile(file: File): Promise<string>;
@@ -57,6 +57,8 @@ const MAX_IMPORT_BYTES = 100_000;
 const HISTORY_FIRST = 10;
 const HISTORY_MORE = 20;
 const JUMP_FRESH_MS = 10_000;
+/** How long the browser has to say whether it lets the extension into private windows. */
+const ASKING_MS = 300;
 const WAIT_WORDS: Record<(typeof WAIT_LENGTHS)[number], string> = { 0: 'No wait', 500: 'Half a second', 1000: 'One second', 2000: 'Two seconds' };
 /** How long this page waits for the change event of its own settings write before giving up on it. */
 const OWN_ECHO_MS = 5000;
@@ -92,6 +94,10 @@ function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob> {
 export async function mountOptions(doc: Document, deps: PageDeps): Promise<void> {
   const root = doc.getElementById('app');
   if (root === null) throw new Error('options page: #app not found');
+
+  // null: it hasn't said
+  const asked = deps.incognito?.allowed().catch(() => null);
+  let allowed = asked === undefined ? null : await Promise.race([asked, new Promise<null>((r) => setTimeout(r, ASKING_MS, null))]);
 
   const stored = await deps.store.get([KEYS.settings, KEYS.customPack, KEYS.stats, KEYS.history, KEYS.statsCleared, KEYS.historyCleared, KEYS.jump]).catch(() => null);
   if (stored === null) {
@@ -279,7 +285,7 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
   };
 
   // ---- overview ----
-  const toggle = (id: 'enabled' | 'sound' | 'countPrivate', title: string, ...helps: string[]): HTMLElement => {
+  const toggle = (id: 'enabled' | 'sound', title: string, ...helps: string[]): HTMLElement => {
     const input = el(doc, 'input', { id, type: 'checkbox', 'aria-label': title });
     input.checked = settings[id];
     input.addEventListener('change', () => change({ [id]: input.checked }));
@@ -291,6 +297,35 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
       el(doc, 'label', { class: 'switch' }, input, el(doc, 'span', {})),
     );
   };
+
+  // Private windows. Only the browser can let an extension in, on a page of its own, so this switch never moves by itself:
+  // it opens that page and shows what the browser says. (Flipped there, the browser starts the extension again, and this
+  // page closes with it: tried in Edge, 27 December 2026.)
+  const PRIVATE = /\bEdg\//.test(deps.browser) ? 'InPrivate' : 'Incognito';
+  const workPrivate = el(doc, 'input', { id: 'work-private', type: 'checkbox', 'aria-label': `Work in ${PRIVATE}` });
+  const workHelp = el(doc, 'span', { class: 'help' });
+  const syncPrivate = (): void => {
+    const only = 'Only your browser can change this, so pressing it opens the right page.';
+    workPrivate.checked = allowed === true;
+    // (A tab that was already open when it was allowed has no page script yet.)
+    workHelp.textContent =
+      allowed === null
+        ? only
+        : allowed
+          ? `Ads are dodged there too, and never counted or logged. It saw nothing. A YouTube tab that was already open there needs a refresh first. ${only}`
+          : `Ads there play as normal for now. ${only} Turn on "Allow in ${PRIVATE}" and this page will close. Then refresh any YouTube tab you have open there.`;
+  };
+  // not "change": by then it has moved, and a screen reader may have said so
+  workPrivate.addEventListener('click', (event) => {
+    event.preventDefault();
+    deps.incognito?.open().catch(() => setStatus(`Your browser wouldn't open it. Go to chrome://extensions, press "Details" and look for "Allow in ${PRIVATE}".`, 'error'));
+  });
+  syncPrivate();
+  void asked?.then((answer) => {
+    allowed = answer;
+    syncPrivate();
+  });
+  const privateRow = el(doc, 'div', { class: 'setting' }, el(doc, 'div', {}, el(doc, 'b', {}, `Work in ${PRIVATE}`), workHelp), el(doc, 'label', { class: 'switch' }, workPrivate, el(doc, 'span', {})));
 
   const limitSelect = el(doc, 'select', { id: 'max-reloads', 'aria-label': 'Give up after' });
   for (const n of RELOAD_LIMITS) {
@@ -452,7 +487,7 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
         themeChoice,
       ),
       toggle('sound', 'Chirp when an ad is dodged', "Two short notes. It's off until you turn it on."),
-      deps.privateCountingAllowed === false
+      deps.incognito === undefined
         ? el(
             doc,
             'div',
@@ -465,7 +500,7 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
               el(doc, 'span', { class: 'help' }, "Ads are dodged there too, but never counted or logged. Firefox doesn't let add-ons keep anything from private windows."),
             ),
           )
-        : toggle('countPrivate', 'Count ads in Incognito', 'Chrome keeps extensions out of Incognito until you allow it. Go to chrome://extensions, press "Details" and turn on "Allow in Incognito".', "When this is off, ads there are still dodged, but never counted, logged or shown in the popup. When it's on, their counts and times are kept with the rest, but never titles or links."),
+        : privateRow,
     ),
   );
   // the help beside a control is read out with it, not only seen
@@ -1292,8 +1327,6 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
     if (enabledBox !== null) enabledBox.checked = settings.enabled;
     const soundBox = doc.getElementById('sound') as HTMLInputElement | null;
     if (soundBox !== null) soundBox.checked = settings.sound;
-    const privateBox = doc.getElementById('countPrivate') as HTMLInputElement | null;
-    if (privateBox !== null) privateBox.checked = settings.countPrivate;
     syncPackRadios();
     for (const [style, radio] of styleRadios) radio.checked = settings.cardStyle === style;
     limitSelect.value = String(settings.maxReloads);

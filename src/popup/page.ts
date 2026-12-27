@@ -19,7 +19,11 @@ export interface PopupDeps {
   openOptions(anchor?: string): void;
   openWelcome(): void;
   version: string;
+  /** Was it opened over a private window? */
+  isPrivate?(): Promise<boolean>;
   now?: () => number;
+  /** When it was opened (ms): on a slow computer well before any of this runs. */
+  openedAt?: number;
   /** Picks the milestone line. Defaults to Math.random. */
   rand?: () => number;
 }
@@ -28,6 +32,8 @@ export interface PopupDeps {
 const REFRESH_MS = 2000;
 /** How long the page script in this tab has to answer before the popup says that nobody did. */
 const ANSWER_MS = 700;
+/** How long the browser has to say whether the window is private. */
+const ASKING_MS = 300;
 
 
 /** Mounts the popup and returns a function that stops its timer. */
@@ -35,6 +41,10 @@ export async function mountPopup(doc: Document, deps: PopupDeps): Promise<() => 
   const root = doc.getElementById('app');
   if (root === null) throw new Error('popup: #app not found');
   const now = deps.now ?? Date.now;
+  // A private window's pages say nothing, and what other windows say is no use there.
+  // First, so that nothing saved meanwhile is missed. A browser that won't say is no reason to show nothing.
+  const asked = deps.isPrivate?.().catch(() => false);
+  let privateWindow = asked !== undefined && (await Promise.race([asked, new Promise<false>((r) => setTimeout(r, ASKING_MS, false))]));
 
   const saved = await deps.store.get([KEYS.settings, KEYS.stats, KEYS.live, KEYS.skipNext, KEYS.customPack, KEYS.statsCleared, MILESTONE_KEY]).catch(() => null);
   if (saved === null) {
@@ -45,7 +55,7 @@ export async function mountPopup(doc: Document, deps: PopupDeps): Promise<() => 
   showTheme(doc, settings.theme);
   let cleared: unknown = saved[KEYS.statsCleared];
   let stats: Stats = readStats(saved[KEYS.stats], cleared);
-  const openedAt = now();
+  const openedAt = deps.openedAt ?? now();
   let live: LiveStatus | null = parseLive(saved[KEYS.live]);
   // Said before the popup was opened: nothing to go by where it comes from some other window, or one that may be gone
   if (live?.phase === 'idle' || isElsewhere(live, openedAt)) live = null;
@@ -135,9 +145,11 @@ export async function mountPopup(doc: Document, deps: PopupDeps): Promise<() => 
             doc,
             'p',
             {},
-            coverMode()
-              ? 'Nothing yet. Put a YouTube video on, and the first ad it covers shows up here.'
-              : 'Nothing yet. Put a YouTube video on, and the first ad it dodges shows up here.',
+            privateWindow
+              ? "Nothing yet. Ads in private windows aren't counted. The first one anywhere else shows up here."
+              : coverMode()
+                ? 'Nothing yet. Put a YouTube video on, and the first ad it covers shows up here.'
+                : 'Nothing yet. Put a YouTube video on, and the first ad it dodges shows up here.',
           ),
         ),
       );
@@ -228,7 +240,7 @@ export async function mountPopup(doc: Document, deps: PopupDeps): Promise<() => 
   function render(): void {
     const skipOn = parseFlag(skipAt, now());
     const skipUntil = skipOn ? new Date(Number(skipAt) + SKIP_MAX_AGE_MS).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
-    const view = popupView(settings, stats, live, skipOn, now(), here !== false, skipUntil, isElsewhere(live, openedAt));
+    const view = popupView(settings, stats, live, skipOn, now(), here !== false, skipUntil, isElsewhere(live, openedAt), privateWindow);
     // Rebuilding replaces every control, which snaps an open dropdown shut. So only rebuild when
     // something the popup shows has changed (everything drawBody reads is listed here).
     const next = JSON.stringify([view, stats, settings, hasCustomPack, problem]);
@@ -258,13 +270,19 @@ export async function mountPopup(doc: Document, deps: PopupDeps): Promise<() => 
   }
 
   render();
+  // an answer that came too late for the first drawing
+  void asked?.then((late) => {
+    if (late === privateWindow) return;
+    privateWindow = late;
+    render();
+  });
 
   // Is the page script running in the tab this popup opened over? It is asked through storage, like everything else here
   // (looking at tabs would take more than the storage permission). Asked again until the page under the popup answers:
   // it may be loading, and another window answering first is not the end of it.
   let waiting: ReturnType<typeof setTimeout> | undefined;
   const ask = (): void => {
-    if (here === true && !isElsewhere(live, openedAt)) return;
+    if (here === true && (privateWindow || !isElsewhere(live, openedAt))) return;
     void (async () => deps.store.set({ [KEYS.ping]: now() }))().then(
       () => {
         clearTimeout(waiting);
@@ -287,7 +305,7 @@ export async function mountPopup(doc: Document, deps: PopupDeps): Promise<() => 
     }
     else if (key === KEYS.live) {
       live = pickAnswer(live, parseLive(value), now());
-      here = true; // it reports, so it is there (a tab that was being refreshed could not answer)
+      if (!privateWindow) here = true; // it reports, so it is there (a tab that was being refreshed could not answer)
     }
     else if (key === KEYS.skipNext) skipAt = value;
     else if (key === KEYS.ping) here = value === 0 ? true : here;

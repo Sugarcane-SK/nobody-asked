@@ -35,6 +35,8 @@ export function popupView(
   skipUntil = '',
   /** The popup was not opened over the window it speaks of. */
   elsewhere = false,
+  /** Opened over a private window: its pages say nothing, so nothing is known about it. */
+  quiet = false,
 ): PopupView {
   const hiddenSkip = { visible: false, on: false, label: '' };
 
@@ -50,7 +52,7 @@ export function popupView(
     };
   }
 
-  if (isLive(live, now)) {
+  if (!quiet && isLive(live, now)) {
     // (worded to be true whichever window answered)
     const where = elsewhere ? " It's in one of your YouTube windows." : '';
     if (live.phase === 'letting-play') {
@@ -96,7 +98,11 @@ export function popupView(
   return {
     kind: nothingYet ? 'first-run' : 'ready',
     // (Not a YouTube tab, or one opened before the extension was installed or updated, or kept from it: it cannot tell which.)
-    statusText: here ? "It's on, with nothing to dodge." : "It's on, but not in this tab. If this is YouTube, refresh the page.",
+    statusText: here
+      ? quiet
+        ? "It's on. What happens in a private window stays there, so there's no news here. The button on the cover still works."
+        : "It's on, with nothing to dodge."
+      : "It's on, but not in this tab. If this is YouTube, refresh the page.",
     dot: here ? 'ok' : 'off',
     primary: null,
     skipNext: {

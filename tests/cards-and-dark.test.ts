@@ -59,18 +59,18 @@ describe('the colours, in both themes', () => {
 describe('What It Does, in three boxes', () => {
   const names = (panel: Element): (string | null | undefined)[] => [...panel.querySelectorAll('.setting')].map((row) => row.querySelector('b')?.textContent);
   it('puts what matters most first, and keeps what belongs together together', async () => {
-    await mount();
+    await mount({}, { incognito: { allowed: () => Promise.resolve(true), open: () => Promise.resolve() } });
     const panels = [...document.querySelectorAll('#overview > .panel')];
     expect(panels.map(names)).toEqual([
       ['Dodge ads', 'When an ad shows'],
       ['In full screen', 'Wait before refreshing', 'Give up after'],
-      ['Light or dark', 'Chirp when an ad is dodged', 'Count ads in Incognito'],
+      ['Light or dark', 'Chirp when an ad is dodged', 'Work in Incognito'],
     ]);
     expect([...document.querySelectorAll('#overview > h3')].map((h) => h.textContent)).toEqual(['When It Refreshes', 'Extras']);
     expect(document.querySelectorAll('#overview .setting')).toHaveLength(8);
   });
   it('Firefox gets its own last row in the same place', async () => {
-    await mount({}, { privateCountingAllowed: false });
+    await mount();
     expect(names([...document.querySelectorAll('#overview > .panel')][2] as Element)).toEqual(['Light or dark', 'Chirp when an ad is dodged', 'Private windows']);
   });
   it('says once, not three times, when the middle box matters, and a screen reader hears it on each', async () => {

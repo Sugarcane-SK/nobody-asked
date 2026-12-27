@@ -456,8 +456,8 @@ export const HINGLISH_PACK: RoastPack = {
     { from: 10, lines: ['Itne refresh. Full drama chal raha hai.', 'Itni baar toh rishtedaar bhi nahi aate.'] },
     { from: 20, lines: ['Yeh toh daily soap ban gaya.', 'Ab isko chai pe bula lein kya?'] },
   ],
-  checking: ['Refresh ho gaya. Gaya kya?', 'Dil thaam ke...', 'Ek nazar maar lete hain.'],
-  cleared: ['Gaya! Chalo wapas.', 'Ad saaf. Video chalu.', 'Nikal gaya. Shabaash.', 'Bina ad, full maza.'],
+  checking: ['Refresh maar diya. Gaya kya?', 'Dil thaam ke...', 'Ek nazar maar lete hain.'],
+  cleared: ['Gaya! Chalo wapas.', 'Ad gaya tel lene. Video dekho.', 'Nikal gaya. Shabaash.', 'Bina ad, full maza.'],
   gaveUp: ['Theek hai, is baar tu jeeta. Mute pe.', 'Chalo, bolne do. Kaun sun raha hai.'],
 };
 

@@ -23,7 +23,7 @@ function settingsText(s: Settings): string {
     s.mode === 'cover'
       ? `If it did refresh, it would ${s.refreshWait === 0 ? 'not wait' : `wait ${wait}`} first and give up after ${limit}.`
       : `It ${s.refreshWait === 0 ? "doesn't wait" : `waits ${wait}`} before a refresh and gives up after ${limit}.`,
-    `Ads in private windows ${s.countPrivate ? 'are' : "aren't"} counted, the chirp is ${s.sound ? 'on' : 'off'} and the roast pack is "${pack}".`,
+    `The chirp is ${s.sound ? 'on' : 'off'} and the roast pack is "${pack}".`,
   ].join(' ');
 }
 

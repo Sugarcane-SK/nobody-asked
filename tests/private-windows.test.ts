@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
 // @vitest-environment-options {"url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"}
 //
-// Ads in Incognito and private windows are dodged like any other, but leave nothing behind unless the
-// viewer chose to count them, which Firefox does not allow at all.
+// Ads in Incognito and private windows are dodged like any other, but leave nothing behind.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SETTINGS, parseSettings } from '../src/core/settings';
@@ -77,14 +76,13 @@ async function oneAd(): Promise<void> {
   expect(video.muted).toBe(false);
 }
 
-const recorded = (written: string[]): string[] => [...new Set(written)].filter((k) => [KEYS.stats, KEYS.history, KEYS.live].includes(k as typeof KEYS.stats));
+const recorded = (written: string[]): string[] => [...new Set(written)].filter((k) => [KEYS.stats, KEYS.history, KEYS.live, KEYS.seen].includes(k as typeof KEYS.stats));
 
-describe('the "count ads in Incognito" setting', () => {
-  it('is off unless chosen, including for settings saved before it existed', () => {
-    expect(DEFAULT_SETTINGS.countPrivate).toBe(false);
-    expect(parseSettings({ enabled: true }).countPrivate).toBe(false);
-    expect(parseSettings({ countPrivate: 'yes' }).countPrivate).toBe(false);
-    expect(parseSettings({ countPrivate: true }).countPrivate).toBe(true);
+// Until 0.16.3 Chrome had a setting to count them. The owner, 27 December 2026: one switch keeps it simple.
+describe('counting private windows is not a setting', () => {
+  it('and one saved by an older version is forgotten', () => {
+    expect(DEFAULT_SETTINGS).not.toHaveProperty('countPrivate');
+    expect(parseSettings({ enabled: true, countPrivate: true })).not.toHaveProperty('countPrivate');
   });
 });
 
@@ -92,23 +90,22 @@ describe('what an ad leaves behind', () => {
   it('a normal window: counted and logged, as before', async () => {
     const chrome = stubChrome({ private: false });
     await oneAd();
-    expect(recorded(chrome.written).sort()).toEqual([KEYS.history, KEYS.live, KEYS.stats].sort());
+    expect(recorded(chrome.written).sort()).toEqual([KEYS.history, KEYS.live, KEYS.seen, KEYS.stats].sort());
   });
 
-  it('a private window by default: the ad is dealt with and nothing is counted or logged', async () => {
+  it('a private window: the ad is dealt with and nothing is counted or logged', async () => {
     const chrome = stubChrome({ private: true });
     await oneAd();
     expect(recorded(chrome.written)).toEqual([]);
   });
 
-  it('a private window where the viewer chose to count: counted like any other', async () => {
+  it('a private window where an older version was told to count: nothing either', async () => {
     const chrome = stubChrome({ private: true, settings: { countPrivate: true } });
     await oneAd();
-    expect(recorded(chrome.written)).toContain(KEYS.stats);
-    expect(recorded(chrome.written)).toContain(KEYS.history);
+    expect(recorded(chrome.written)).toEqual([]);
   });
 
-  it('a Firefox private window: never, even if the setting is somehow on', async () => {
+  it('a Firefox private window: the same', async () => {
     const chrome = stubChrome({ private: true, firefox: true, settings: { countPrivate: true } });
     await oneAd();
     expect(recorded(chrome.written)).toEqual([]);

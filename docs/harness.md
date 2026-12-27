@@ -81,7 +81,7 @@ Some things are different in Firefox:
 
 - There's no share window on a computer, so that button hides itself. Copy and Download still work.
 - An add-on that Mozilla hasn't signed is temporary. You load it again after each restart.
-- Ads in private windows are never counted, and there's no setting for it.
+- Settings can't open the browser's page for private windows, so there's no switch for it.
 - After a refresh, the video may wait for a click.
 
 The Mozilla pages behind this:

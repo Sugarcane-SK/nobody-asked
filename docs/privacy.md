@@ -1,6 +1,6 @@
 # Privacy
 
-Last updated on 26 December 2026.
+Last updated on 27 December 2026.
 
 **Nobody Asked collects nothing.** It has no servers, no accounts and no way of counting who uses it. If you're the only one, we'd never know. It sends nothing to anyone.
 
@@ -38,9 +38,9 @@ It notices that you're typing, and whether the box is empty, so that it doesn't 
 
 ## Private windows
 
-It only runs there if you allow it. It deals with ads there, but doesn't count or log them.
+It only runs there if you allow it. It deals with ads there, but never counts or logs them, and those pages tell the popup nothing about them. So that the popup can say so, it asks your browser one thing when you open it: is this window private? Settings asks one thing too: is the extension allowed in private windows? Neither answer is kept.
 
-In Chrome you can choose to count them. Their numbers and their lines in the log are then kept with the rest after the window closes. In Firefox they're never counted.
+Up to 0.16.2 you could ask it to count them in Chrome. Whatever it counted then is still in your numbers and your log, until you clear them.
 
 ## What leaves your computer
 

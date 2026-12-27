@@ -20,7 +20,8 @@ async function mount(data: Record<string, unknown> = { [KEYS.stats]: STATS, [KEY
   const canvas = document.createElement('canvas');
   canvas.getContext = (() => new Proxy({}, { get: (_t, k) => (k === 'measureText' ? () => ({ width: 0 }) : () => {}), set: () => true })) as unknown as HTMLCanvasElement['getContext'];
   const store = memoryStore(data);
-  await mountOptions(document, { store, download: vi.fn(), copyImage: () => Promise.resolve(), copyText: () => Promise.resolve(), shareImage: () => Promise.resolve(), version: '9.9.9', browser: 'T', openUrl: vi.fn(), readFile: () => Promise.resolve('{}'), confirm: () => true, makeCanvas: () => canvas, ...over });
+  await mountOptions(document, {
+    incognito: { allowed: () => Promise.resolve(true), open: () => Promise.resolve() }, store, download: vi.fn(), copyImage: () => Promise.resolve(), copyText: () => Promise.resolve(), shareImage: () => Promise.resolve(), version: '9.9.9', browser: 'T', openUrl: vi.fn(), readFile: () => Promise.resolve('{}'), confirm: () => true, makeCanvas: () => canvas, ...over });
   return store;
 }
 const open = (): string[] => [...document.querySelectorAll('.content > section')].filter((s) => !s.hasAttribute('hidden')).map((s) => s.id);
@@ -109,7 +110,7 @@ describe('Settings, one page at a time', () => {
   });
   it('nothing that could be pressed or filled in before has gone', async () => {
     await mount();
-    const ids = ['enabled', 'mode-refresh', 'mode-cover', 'fs-cover', 'fs-refresh', 'refresh-wait', 'max-reloads', 'theme-light', 'theme-dark', 'theme-auto', 'sound', 'countPrivate',
+    const ids = ['enabled', 'mode-refresh', 'mode-cover', 'fs-cover', 'fs-refresh', 'refresh-wait', 'max-reloads', 'theme-light', 'theme-dark', 'theme-auto', 'sound', 'work-private',
       'card-receipt', 'card-classic', 'card-minimal', 'card-date', 'card-ad-time', 'card-refreshes', 'card-longest', 'card-gave-up', 'card-roast', 'roast-on-card', 'roast-in-text', 'copy-card', 'share-image', 'download-card', 'copy-share-text', 'post-x', 'post-linkedin', 'post-reddit', 'reset-stats',
       'pack-custom', 'pack-name', 'add-tier', 'remove-tier-0', 'checking', 'cleared', 'gaveUp', 'save-pack', 'preview-line', 'start-mild', 'start-edgy', 'export-pack', 'import-btn', 'import-file',
       'show-more', 'export-history', 'copy-summary', 'clear-history', 'report-problem', 'replay-tour'];

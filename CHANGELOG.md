@@ -2,6 +2,17 @@
 
 The newest is at the top. Everything before 0.16.0 was private: one person used it, and it changed several times a day. It's here for anyone who enjoys watching a thing go wrong in small steps. The longer story is in [docs/story.md](docs/story.md).
 
+## 0.16.3, 27 December 2026
+
+Nobody had to tell us this time. We went looking.
+
+- **Firefox keeps count properly.** With YouTube open in several tabs, two ads that ended at the same moment could be saved over each other, and one went missing from your numbers and your log. With eight windows finishing at once, most of them did. Firefox had been turning down our way of making the tabs take turns, very politely, since the first version. Chrome was never affected.
+- **The popup is honest about private windows.** Over one of those it used to say there was nothing to dodge, even while it was dodging something. Now it says that what happens there stays there, and it doesn't offer you the ad of some other window either. The button on the cover works as before.
+- **One switch for Incognito.** Settings had a switch for counting ads there, and a paragraph on how to get it to work there in the first place. Now there's one switch, and it shows whether it works there. Only your browser can change that, so pressing it takes you to the right page. Ads there are never counted any more. If you'd asked for that, the numbers you have stay, and nothing new joins them. (Firefox doesn't let us open that page, as far as we know, so it has no switch.)
+- **The popup starts counting from when you open it**, which matters if your computer takes its time.
+
+How we looked: theatre mode, full screen, the miniplayer, picture in picture, scrolled down, ads before, during and after, two in a row, playlists, live, Shorts, the next video, two windows, tabs in the background, private windows, muted or not. We tried every three of those together, wherever they can go together, on pretend YouTube pages in Edge and Firefox. That's 223 runs. (Picture in picture was only tried in Edge.)
+
 ## 0.16.2, 27 December 2026
 
 The same reviewer looked at 0.16.1 and found two more. We've stopped being surprised.

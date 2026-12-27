@@ -40,8 +40,6 @@ export interface Settings {
   mode: Mode;
   /** 'cover' = stay in full screen: mute and cover the ad (the default). 'refresh' = reload anyway. */
   inFullScreen: FullScreenChoice;
-  /** Count and log ads seen in Incognito windows. Off by default; Firefox never does. */
-  countPrivate: boolean;
   packChoice: PackChoice;
   /** A short chirp when an ad is dodged. Off by default. */
   sound: boolean;
@@ -66,7 +64,6 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: 'light',
   mode: 'refresh',
   inFullScreen: 'cover',
-  countPrivate: false,
   refreshWait: 'read',
   packChoice: 'mild',
   sound: false,
@@ -110,7 +107,6 @@ export function parseSettings(raw: unknown): Settings {
     theme: o['theme'] === 'auto' || o['theme'] === 'dark' ? o['theme'] : 'light',
     mode: o['mode'] === 'cover' ? 'cover' : DEFAULT_SETTINGS.mode,
     inFullScreen: o['inFullScreen'] === 'refresh' ? 'refresh' : DEFAULT_SETTINGS.inFullScreen,
-    countPrivate: o['countPrivate'] === true,
     refreshWait: (WAIT_LENGTHS as readonly unknown[]).includes(o['refreshWait']) ? (o['refreshWait'] as RefreshWait) : 'read',
     packChoice:
       typeof choice === 'string' && CHOICES.includes(choice)
