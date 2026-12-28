@@ -34,12 +34,12 @@ It isn't in the Chrome or Firefox store. In Chrome, that means switching on some
 
 ## Does it work?
 
-For one person, so far. These are real ads in an ordinary Chrome, from 20 to 26 December 2026, on versions 0.14.2 to 0.15.7.
+For one person, so far. These are real ads in an ordinary Chrome, from 20 to 28 December 2026, on versions 0.14.2 to 0.17.1.
 
 | What | How many |
 |---|---|
-| Ads in the log | 45 |
-| Ads it refreshed | 41. Of those, 40 went, and 1 came back and was covered |
+| Ads in the log | 51 |
+| Ads it refreshed | 47. Of those, 46 went, and 1 came back and was covered |
 | Ads it only muted and covered | 3 |
 | Ads that ended before it could refresh | 1 |
 | Refreshes it usually took | 2 |
@@ -47,7 +47,7 @@ For one person, so far. These are real ads in an ordinary Chrome, from 20 to 26 
 
 It spares you the ad, not the wait. Three times it took longer than the ad would have.
 
-**This version, 0.17.1, hasn't met a real ad yet.** The first public one, 0.16.0, met three. All three played before a video, and all three went after two refreshes. The versions since then fix mistakes and tidy the pages, and refresh exactly as it did. One of them was seen dodging real ads on 28 December, some in the middle of a video, but in a private window, where nothing is counted. [All the numbers](docs/measurements.md) are here, along with what we haven't measured.
+**This version, 0.17.1, has met three of them.** All three played before a video, and all three went after two refreshes, with the video back in about 10 seconds. Earlier that night, a version just before it was seen dodging ads in the middle of a video too, but in a private window, where nothing is counted. [All the numbers](docs/measurements.md) are here, along with what we haven't measured.
 
 ## It tries not to be a nuisance
 
@@ -98,7 +98,9 @@ Would you like to help? [CONTRIBUTING.md](CONTRIBUTING.md) says how, and what we
 
 One person had the idea, made the decisions and tried it on real ads. [Claude](https://claude.com), Anthropic's AI, wrote most of the code, the tests and the words, and reviewed them too. "We" in these papers means that person and the AI.
 
-Another AI has reviewed it five times: four times for faults, which turned up six, all fixed since, and once for how it looks, with a second look after that. As far as we know, no other person has looked through the code yet. If you do, please tell us what you find.
+Another AI has reviewed it five times: four times for faults, which turned up six, all fixed since, and once for how it looks, with a second look after that. It gave the looks of 0.17.0 a 9.2 out of 10, and says it now expects equity. We've offered it ten per cent of what the advertisers are owed, which is $0.00.
+
+As far as we know, no other person has looked through the code yet. If you do, please tell us what you find.
 
 ## Licence
 

@@ -29,6 +29,6 @@ What we say about other products is general knowledge. We haven't measured them.
 
 - That it saves you time.
 - That it's an ad blocker.
-- That it beats every ad. It got rid of 40 of the 41 it refreshed, for one person, in one good week.
+- That it beats every ad. It got rid of 46 of the 47 it refreshed, for one person, in nine days.
 - That it's safe for your account, or allowed by YouTube.
 - That it was made without AI. There's none inside it, but AI wrote most of it.

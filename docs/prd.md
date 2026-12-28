@@ -39,7 +39,7 @@ The first three are the owner's own words, tidied up. The rest are our guesses a
 | Goal | How we'd know | Today |
 |---|---|---|
 | You don't hear or see the ad | Muted and covered the moment it's spotted | Four real ads were muted within a tenth of a second. The refreshed page can let out a first moment of sound |
-| The ad goes away | The log of real ads | 40 of the 41 ads it refreshed, for one person |
+| The ad goes away | The log of real ads | 46 of the 47 ads it refreshed, for one person |
 | You're back where you were | How far off the video lands | Within a second on the real ads we've checked in the middle of a video, and there are few of those |
 | It works for others | Reports from other people | None yet |
 | It stays honest | No claim without a source | A test bans the words "time saved" from the extension |

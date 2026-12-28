@@ -104,7 +104,7 @@ Then we had the fixes reviewed too. Two of them needed fixing again, the same af
 
 ## Where it stands
 
-It works for one person, in Chrome. Over the last week it refreshed 41 ads and got rid of 40 of them.
+It works for one person, in Chrome. From 20 to 28 December it refreshed 47 ads and got rid of 46 of them.
 
 It hasn't met your computer yet. If you try it, [tell us what you saw](https://github.com/Sugarcane-SK/nobody-asked/issues). That's worth more than another twenty reviewers.
 
