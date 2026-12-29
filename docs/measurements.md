@@ -36,13 +36,15 @@ Many ads can be skipped by hand after 5 seconds. The log doesn't say which. So n
 
 ## This version
 
+**0.17.2 is 0.17.1 in an easier zip.** The extension is the same, so what follows goes for both.
+
 **0.17.1 has met three real ads**, in the small hours of 28 December, in the same Chrome as above. They're in the table. All three played before a video, and all three went after two refreshes. The ads were 15, 37 and 54 seconds long, and the video was back after 9.5 to 10.3 seconds.
 
 **In the middle of a video, we have no numbers for it.** Its maker watched ads being dodged there earlier that night, on a version just before it. That was in a private window, where nothing is counted, so it isn't in any table here.
 
 **0.16.0 met three as well**, on the evening of 26 December, with the same result. We were still making small fixes that evening, so the 0.16.0 download is a little newer than what they met. We have no numbers for the versions in between. They refresh in exactly the same way.
 
-Its tests pass. Earlier that day we tried it with pretend ads:
+Before 0.16.0 went out, we tried it with pretend ads:
 
 - **In a real Firefox**, the ad was muted, covered and refreshed away, and the video came back in the right place.
 - **In a real Edge**, the ad was covered in full screen, and the page refreshed outside it.

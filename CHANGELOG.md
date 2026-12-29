@@ -2,6 +2,21 @@
 
 The newest is at the top. Everything before 0.16.0 was private: one person used it, and it changed several times a day. It's here for anyone who enjoys watching a thing go wrong in small steps. The longer story is in [docs/story.md](docs/story.md).
 
+## 0.17.2, 29 December 2026
+
+Somebody wanted to install this, and asked an AI how. It told them to load the folder they'd just unzipped, which is what anybody would guess, and it was wrong. The right one was two folders further in.
+
+- **The folder you unzip is now the folder you load.** That's for Chrome.
+- **Firefox takes the zip as it is.** You don't have to unzip it at all.
+- **The front page has the steps**, and says that you don't need a GitHub account.
+- **Updating in Chrome keeps your numbers**, as before. The guide now says how to find the folder you started with. You copy the new files over the old ones, and there's nothing to delete first. We tried it from 0.17.1 in a real Edge.
+- **Updating in Firefox can keep them too.** Our old guide told you to remove the old one first, and that threw your numbers away. That was our mistake. Load the new zip while the old one is still there. We tried both ways in a real Firefox.
+- **Use the guide in the new zip.** The old one sends you to a folder called "extension" inside the new zip, and there isn't one any more.
+
+The extension itself is the same as 0.17.1, down to the last joke. If you have that one, there's no need to hurry.
+
+There are also [two shareholders](docs/reviews.md#the-shareholders) now. It's a long story, and not a valuable one.
+
 ## 0.17.1, 28 December 2026
 
 The same reviewer, same day. Three small things, and we've done two of them.

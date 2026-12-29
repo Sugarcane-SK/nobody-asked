@@ -14,7 +14,7 @@ Start with whatever you came for.
 - [How it got here](story.md): from the first idea to the first public version.
 - [What changed, version by version](../CHANGELOG.md).
 - ["Ads get through"](case-study.md): one vague report, and everything that came out of it.
-- [What the reviewers found](reviews.md).
+- [What the reviewers found](reviews.md), and what we paid them.
 
 **The thinking behind it**
 

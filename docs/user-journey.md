@@ -2,7 +2,7 @@
 
 [The flow](user-flow.md) tells you what happens. This page is about how it might feel, and where it could go wrong.
 
-**A warning first.** One person has used this so far. Whatever is marked "seen" happened to them. The feelings are our best guesses, and we'd be glad to be corrected.
+**A warning first.** One person has used this so far. Whatever is marked "seen" happened to them, except the install. The feelings are our best guesses, and we'd be glad to be corrected.
 
 ## The road
 
@@ -10,7 +10,7 @@
 |---|---|---|---|
 | You hear about it | Somebody sends you a link | Curious | A guess |
 | You check whether it's safe | You read what it may do on YouTube | Wary, then calmer | A guess |
-| You install it | A zip, a folder, and a switch called "Developer mode" | A chore. This is the hardest part | A guess |
+| You install it | A zip, a folder, and a switch called "Developer mode" | A chore. This is the hardest part | Seen once, from a distance: somebody asked an AI how, and it named the wrong folder |
 | You try the demo | A pretend ad gets covered | "Oh, I see" | A guess |
 | **The first real ad** | Silence, one dry line, and your video is back | Delight, we hope | Seen: it works. The delight is our guess |
 | The ad comes back | A second cover, with another line | Still amused | Seen: before a video it usually takes two tries |
@@ -35,6 +35,7 @@
 - **"I couldn't read that."** The jokes went by too fast, so the page waits for you.
 - **"Why is it still covered?"** The cover used to say nothing. Now it gives the reason.
 - **"I only glanced down."** A tiny scroll used to keep the ad covered to its end. These days it takes half of the video.
+- **"Which folder?"** The one you just unzipped. It used to be two folders further in.
 - **"It says I've dodged nothing."** That's what you'd have seen if you only covered ads, and it's no use to you. Now you see how many it covered.
 - **"Why is the loudest button the one that lets the ad in?"** It isn't any more.
 - **"There's a light version?"** There always was. Now it's the one you start with, and the dark one is in Settings.

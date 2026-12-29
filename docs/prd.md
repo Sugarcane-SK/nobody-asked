@@ -2,7 +2,7 @@
 
 What Nobody Asked is meant to do, how we know whether it does, and what it will never do.
 
-Up to date for version 0.17.1, on 29 December 2026. The first edition was put together after the fact, for 0.16.0, from the decisions and the code, and tidied for reading. Where an old plan and the code disagreed, the code won.
+Up to date for version 0.17.2, on 29 December 2026. The first edition was put together after the fact, for 0.16.0, from the decisions and the code, and tidied for reading. Where an old plan and the code disagreed, the code won.
 
 ## The problem
 
@@ -33,7 +33,7 @@ The first three are the owner's own words, tidied up, and so is the one about pr
 | YouTube is open in several windows | One press to mean one ad, and a count that stays right | Yes. Tried with eight windows of pretend YouTube |
 | I'm in a private window | What happens there to stay there | Yes. If your browser lets it in, ads are dodged there, and never counted |
 | I read what it may do | Proof that it isn't spying on me | One permission, open code, and [a list of what it keeps](privacy.md) |
-| I install it | To be done in a few minutes | Not really. It's still a zip and a hidden switch |
+| I install it | To be done in a few minutes | Nearly. The folder you unzip is the one you load, and Firefox takes the zip as it is. In Chrome there's still a hidden switch |
 | YouTube changes something | To be told | No. This one is still missing |
 
 ## What good looks like
@@ -43,7 +43,7 @@ The first three are the owner's own words, tidied up, and so is the one about pr
 | You don't hear or see the ad | Muted and covered the moment it's spotted | Four real ads were muted within a tenth of a second. The refreshed page can let out a first moment of sound |
 | The ad goes away | The log of real ads | 46 of the 47 ads it refreshed, for one person |
 | You're back where you were | How far off the video lands | Within a second on the real ads we've checked in the middle of a video, and there are few of those |
-| It works for others | Reports from other people | None by 29 December, good or bad |
+| It works for others | Reports from other people | None about ads by 29 December, good or bad. One about installing: an AI sent somebody to the wrong folder |
 | It stays honest | No claim without a source | A test bans the words "time saved" from the extension. Another checks that our count of ads is the same on every page that gives it |
 
 ## What it must do
@@ -65,6 +65,7 @@ The first three are the owner's own words, tidied up, and so is the one about pr
 | Offer "Mute and cover", which never refreshes | Working. It counts the ads it covers, and puts the settings for refreshing out of the way |
 | Dodge ads in a private window if your browser allows it, and never count them | Working. Real ones have been seen going there |
 | Keep your numbers right when several tabs save at once, and keep cleared what you clear | Tested in a real Edge and a real Firefox, with pretend ads |
+| Install the way anybody would guess | Tried with the real zips, in Edge and Firefox. An update keeps your numbers in both, if you follow the guide |
 | Run in Chrome and in Firefox 140 or newer | Working in Chrome. Tested in a real Firefox, with a pretend ad |
 | Offer six sets of jokes, and let you write your own or load them from a file | Working. "Save pack" stays in view while you write |
 | Show your numbers, and a picture of them to share | Working. Until the first dodge there's a sample, and it says so (not in "Mute and cover", where nothing is ever dodged) |
@@ -101,6 +102,7 @@ Rules 1, 2, 3 and 5 have tests of their own. So does this page: if it doesn't na
 | Light by default | It looks better | Following the browser |
 | Never count ads in a private window | One switch is easier to understand than two | A second switch, for counting them |
 | The receipt first, and "Reset stats" last | You're more likely to want to share it than to throw it away | The other way round |
+| The extension at the top of the zip | Somebody asked an AI how to install it, and it guessed the outer folder. So would we | Two folders further in, as the guide said |
 | Red for what you came for | The loudest button in the popup used to be the one that lets the ad in | Red for whatever came first |
 | Put away the settings that do nothing | You had to read them to find out that you could skip them | Greying them out |
 
@@ -120,4 +122,5 @@ Rules 1, 2, 3 and 5 have tests of their own. So does this page: if it doesn't na
 - How does it do in the middle of a video? We've counted three ads there, and all three went. That's not many.
 - Does the video start again by itself after a refresh in an ordinary Firefox?
 - Does it work on a Mac? It should.
+- How does installing go for somebody who has never seen this? We know of one try, from a distance.
 - How does it get on beside an ad blocker, or with a screen reader?

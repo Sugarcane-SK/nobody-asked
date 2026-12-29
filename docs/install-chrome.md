@@ -21,14 +21,15 @@ Install (a few minutes)
 -----------------------
 
 1. Move the zip file you downloaded to a place you'll keep, such as Documents. Chrome reads the extension from there every time it starts, so don't choose a folder you clean out.
-2. Unzip it. On Windows, right-click the zip, choose "Extract All" and then "Extract". On a Mac, double-click it. On Linux, extract it. Opening the zip to look inside isn't enough.
+2. Unzip it. On Windows, right-click the zip, choose "Extract All" and then "Extract". On a Mac, double-click it (Safari may have unzipped it for you already). On Linux, or with a program such as 7-Zip, extract it into a new folder of its own, so that its files don't end up between yours. You get a folder with the same name as the zip. Opening the zip to look inside isn't enough.
 3. In Chrome, type  chrome://extensions  in the address bar and press Enter.
 4. Switch on "Developer mode", at the top right.
-5. Click "Load unpacked". Open the folder you unzipped, and the one inside it, until you see a folder called "extension".
-6. Click that folder once and press "Select Folder" ("Select" on a Mac). If you went into the folder, it may look empty, because that window only shows folders. That's fine. Press the button all the same.
-7. Click the puzzle-piece icon next to the address bar, and pin "Nobody Asked".
+5. Click "Load unpacked". Click once on the folder you unzipped, and press "Select Folder" ("Select" on a Mac). If you went into the folder, Windows shows you only one called "icons", because that window leaves out files. That's fine. Leave "icons" alone and press the button.
+6. Click the puzzle-piece icon next to the address bar, and pin "Nobody Asked".
 
-If Chrome says the manifest file is missing, you picked a folder too high or too low. Try again.
+If Chrome says the manifest file is missing, it was another folder. It's the one with HOW-TO-INSTALL.txt in it. If you find that file among your own things, unzip again into a new folder, and use that.
+
+From now on, don't move or rename that folder. Chrome would think the extension is gone.
 
 A welcome page opens by itself. Press "Play the demo" to see what it looks like.
 
@@ -83,13 +84,14 @@ It can stop working whenever YouTube changes its page. If ads are suddenly not n
 Updating to a newer version
 ---------------------------
 
-This keeps your numbers and settings, whatever version you have now. Don't load the new folder.
+This keeps your numbers and settings, whatever version you have now. Don't press "Load unpacked" again. Chrome would take the new folder for a second extension, and that one starts from zero. (Done it already? Remove the one that starts from zero. The other still has your numbers.)
 
-1. Unzip the new zip anywhere, and open the "extension" folder inside it.
-2. Open the "extension" folder you loaded the first time. Delete what's in it, then copy the new files into it. Don't rename or move the folder itself.
-3. If you're writing your own jokes, press "Save pack" first, because the next step closes the Settings tab.
-4. In chrome://extensions, press the round arrow on the Nobody Asked card. Then reload your YouTube tabs.
-5. Delete the new zip and the folder it made. Keep the first folder, even if its name shows an old version.
+1. Unzip the new zip into a new folder of its own.
+2. In chrome://extensions, press "Details" on the Nobody Asked card, and look for "Loaded from". That's the folder to update. If you started with 0.17.1 or older, it's the one called "extension", not the folder around it.
+3. If you're writing your own jokes, press "Save pack" now, because step 5 closes the Settings tab.
+4. Copy everything from the new folder into that one, and say yes to replacing what's there. You don't have to delete anything first. Don't rename or move that folder.
+5. In chrome://extensions, press the round arrow on the Nobody Asked card. Then reload your YouTube tabs. The popup shows the version number, at the bottom. If it's still the old one, the files went into another folder. Go back to step 2.
+6. Delete the new zip and the new folder. Keep the one you updated, even if its name shows an old version.
 
 
 Removing it
@@ -99,7 +101,7 @@ No hard feelings.
 
 1. In chrome://extensions, find Nobody Asked and click "Remove". Everything it stored in the extension goes with it.
 2. Reload any YouTube tabs you have open.
-3. After that you can delete the folder you unzipped. If none of your other extensions need it, switch "Developer mode" off.
+3. After that you can delete the folder you unzipped. Look inside first, in case something of yours is in there. If none of your other extensions need it, switch "Developer mode" off.
 
 YouTube tabs that are still open each keep one small note until you close them. It holds which video was open, your place in it, how the refreshing was going, whether we'd muted it, and which joke you saw last, as a number. It has no titles.
 

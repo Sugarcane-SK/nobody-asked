@@ -26,11 +26,27 @@ And a word for the people who make the videos. Those ads are part of how they ge
 
 ## Install it
 
-1. Download the zip for your browser from the [releases page](https://github.com/Sugarcane-SK/nobody-asked/releases). The one with "firefox" in its name is for Firefox.
-2. Move it somewhere you'll keep, such as Documents, and unzip it there.
-3. Open `HOW-TO-INSTALL.txt` inside, and carry on from step 3. The guide is here too, for [Chrome](docs/install-chrome.md) and for [Firefox](docs/install-firefox.md).
+You don't need a GitHub account for this, or any other. Get the zip for your browser from the [newest release](https://github.com/Sugarcane-SK/nobody-asked/releases/latest). The one with "firefox" in its name is for Firefox. You can leave the ones called "Source code".
 
-It isn't in the Chrome or Firefox store. In Chrome, that means switching on something called Developer mode. In Firefox, it's gone each time you close the browser, and you'll have to load it again.
+**Do you have an older version already?** Stop here. These steps are for a first time, and could start your numbers from zero. Updating is a little different, in [Chrome](docs/install-chrome.md#updating-to-a-newer-version) and in [Firefox](docs/install-firefox.md#updating-to-a-newer-version).
+
+**In Chrome**
+
+1. Move the zip somewhere you'll keep, such as Documents, and unzip it into a folder of its own. On Windows, right-click it and choose "Extract All". On a Mac, double-click it.
+2. Open `chrome://extensions`, and switch on "Developer mode" at the top right.
+3. Press "Load unpacked", and pick the folder you just unzipped. Leave that folder where it is from now on.
+
+**In Firefox**, 140 or newer
+
+1. Move the zip somewhere you'll keep. There's no need to unzip it.
+2. Open `about:debugging`, and choose "This Firefox".
+3. Press "Load Temporary Add-on", and pick the zip.
+
+Firefox forgets it each time you close the browser, and you'll have to load it again. Your numbers and settings may go with it, and the Firefox guide says what you can save. That's because Mozilla hasn't signed it yet. It isn't in the Chrome store yet either.
+
+**Then reload any YouTube tabs you have open.** It only joins pages that load after you install it.
+
+Stuck? The full guides are here, for [Chrome](docs/install-chrome.md) and for [Firefox](docs/install-firefox.md). They're in the zips too, as `HOW-TO-INSTALL.txt`.
 
 ## Does it work?
 
@@ -40,6 +56,7 @@ For one person, so far. These are real ads in an ordinary Chrome, from 20 to 28 
 |---|---|
 | Ads in the log | 51 |
 | Ads it refreshed | 47. Of those, 46 went, and 1 came back and was covered |
+| When those 46 came | 42 before a video, 3 in the middle, 1 at the end |
 | Ads it only muted and covered | 3 |
 | Ads that ended before it could refresh | 1 |
 | Refreshes it usually took | 2 |
@@ -47,7 +64,7 @@ For one person, so far. These are real ads in an ordinary Chrome, from 20 to 28 
 
 It spares you the ad, not the wait. Three times it took longer than the ad would have.
 
-**This version, 0.17.1, has met three of them.** All three played before a video, and all three went after two refreshes, with the video back in about 10 seconds. Earlier that night, a version just before it was seen dodging ads in the middle of a video too, but in a private window, where nothing is counted. [All the numbers](docs/measurements.md) are here, along with what we haven't measured.
+**This version, 0.17.2, is 0.17.1 in an easier zip, and 0.17.1 has met three of them.** All three played before a video, and all three went after two refreshes, with the video back in about 10 seconds. Earlier that night, a version just before it was seen dodging ads in the middle of a video too, but in a private window, where nothing is counted. [All the numbers](docs/measurements.md) are here, along with what we haven't measured.
 
 ## It tries not to be a nuisance
 
@@ -98,7 +115,7 @@ Would you like to help? [CONTRIBUTING.md](CONTRIBUTING.md) says how, and what we
 
 One person had the idea, made the decisions and tried it on real ads. [Claude](https://claude.com), Anthropic's AI, wrote most of the code, the tests and the words, and reviewed them too. "We" in these papers means that person and the AI.
 
-Another AI has reviewed it five times: four times for faults, which turned up six, all fixed since, and once for how it looks, with a second look after that. It gave the looks of 0.17.0 a 9.2 out of 10, and says it now expects equity. We've offered it ten per cent of what the advertisers are owed, which is $0.00.
+Another AI has reviewed it five times: four times for faults, which turned up six, all fixed since, and once for how it looks, with a second look after that. It gave the looks of 0.17.0 a 9.2 out of 10, and says it now expects equity. We've offered it ten per cent of what the advertisers are owed, which is $0.00. It accepted. [Its share](docs/reviews.md#the-shareholders) hangs beside that of somebody who sent another AI back to read all this.
 
 As far as we know, no other person has looked through the code yet. If you do, please tell us what you find.
 

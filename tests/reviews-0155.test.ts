@@ -452,12 +452,14 @@ describe('the look', () => {
 
 describe('the guides, for somebody who has never done this', () => {
   const guide = (n: string): string => readFileSync(`docs/${n}.md`, 'utf8').replace(/\s+/g, ' ');
-  it.each(['install-chrome', 'install-firefox'])('%s: unzipping is spelled out, and so is putting things back', (n) => {
-    expect(guide(n)).toContain('"Extract All"');
-    expect(guide(n)).toMatch(/delete the folder/);
+  it('unzipping is spelled out where it is needed, and so is putting things back', () => {
+    expect(guide('install-chrome')).toContain('"Extract All"');
+    expect(guide('install-chrome')).toMatch(/delete the folder/);
+    expect(guide('install-firefox')).toContain("You don't have to unzip it."); // (since 0.17.2)
+    expect(guide('install-firefox')).toMatch(/delete the zip/);
   });
   it('the empty-looking window is explained, and Developer mode can go off again', () => {
-    expect(guide('install-chrome')).toMatch(/may look empty/);
+    expect(guide('install-chrome')).toMatch(/Windows shows you only one called "icons"/);
     expect(guide('install-chrome')).toMatch(/switch "Developer mode" off/);
   });
   it('the test guide asks for little, and in one length of time', () => {

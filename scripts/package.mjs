@@ -1,6 +1,6 @@
 // Makes the zips of the built extension to hand out: release/nobody-asked-<version>.zip
 // for Chrome and release/nobody-asked-<version>-firefox.zip for Firefox, each
-// containing one folder with the extension and a plain-language install guide. Source maps are left
+// with the extension at the top of it, beside a plain-language install guide. Source maps are left
 // out. Nothing is uploaded anywhere. No libraries: the zip is written with Node's built-in zlib.
 // Run: npm run package   (which runs every check and builds first; it stops at the first one that fails)
 import { createHash } from 'node:crypto';
@@ -56,20 +56,22 @@ const DOS_DATE = ((2026 - 1980) << 9) | (1 << 5) | 1; // a fixed date keeps buil
 /** The licence travels with the program. Here it lies with the public papers; in the public copy, at the top. */
 const LICENCE = existsSync('LICENSE') ? 'LICENSE' : 'public-only/LICENSE';
 
-/** One zip: a folder holding extension/ (the built files), HOW-TO-INSTALL.txt (the guide) and LICENSE.txt. */
+/**
+ * One zip: the built files, HOW-TO-INSTALL.txt (the guide) and LICENSE.txt, all at the top. Unzipping makes a folder with the zip's
+ * name, and that is the one to load: until 0.17.1 it was two folders further in, and nobody guesses that. Firefox takes the zip as it is.
+ */
 function writeZip({ dist, guide, suffix }) {
   if (!existsSync(`${dist}/manifest.json`)) {
     console.error(`${dist}/ is missing: run "npm run build" first.`);
     process.exit(1);
   }
   const { version } = JSON.parse(readFileSync(`${dist}/manifest.json`, 'utf8'));
-  // No version in the folder name: Chrome tells unpacked extensions apart by folder, so a new name
-  // would install every update as a second extension with empty stats. The zip file carries the version.
-  const folder = `nobody-asked${suffix}`;
+  // Chrome tells unpacked extensions apart by folder, so loading the new one beside the old makes a second extension with empty
+  // stats. The guide says to copy an update into the folder that is there.
   const entries = walk(dist)
     .filter((f) => !f.endsWith('.map'))
-    .map((f) => ({ name: `${folder}/extension/${relative(dist, f).replaceAll('\\', '/')}`, data: shipped(f) }));
-  entries.push({ name: `${folder}/HOW-TO-INSTALL.txt`, data: Buffer.from(wrapped(readFileSync(guide, 'utf8'))) }, { name: `${folder}/LICENSE.txt`, data: readFileSync(LICENCE) });
+    .map((f) => ({ name: relative(dist, f).replaceAll('\\', '/'), data: shipped(f) }));
+  entries.push({ name: 'HOW-TO-INSTALL.txt', data: Buffer.from(wrapped(readFileSync(guide, 'utf8'))) }, { name: 'LICENSE.txt', data: readFileSync(LICENCE) });
 
   const locals = [];
   const centrals = [];
@@ -120,7 +122,7 @@ function writeZip({ dist, guide, suffix }) {
   mkdirSync('release', { recursive: true });
   const out = `release/nobody-asked-${version}${suffix}.zip`;
   const zip = Buffer.concat([...locals, ...centrals, end]);
-  checkZip(zip, out, { dist, guide, folder });
+  checkZip(zip, out, { dist, guide, firefox: suffix === '-firefox' });
   writeFileSync(out, zip);
   console.log(`wrote ${out} (${entries.length} files, checked)`);
   return { name: out.split('/')[1], sum: createHash('sha256').update(zip).digest('hex') };
@@ -135,7 +137,7 @@ const EXPECTED = [
 ];
 
 /** Reads the finished zip back, with Node's own checksum rather than the one above, and stops before it is saved if anything is off. */
-function checkZip(zip, file, { dist, guide, folder }) {
+function checkZip(zip, file, { dist, guide, firefox }) {
   const fail = (why) => {
     console.error(`${file} was not made: ${why}`);
     process.exit(1);
@@ -161,7 +163,7 @@ function checkZip(zip, file, { dist, guide, folder }) {
     at += 46 + nameLength + zip.readUInt16LE(at + 30) + zip.readUInt16LE(at + 32);
   }
   if (at !== end || zip.readUInt32LE(end + 12) !== end - list || zip.readUInt16LE(end + 8) !== inside.size) fail('its end does not match its list of files');
-  const wanted = [...EXPECTED.map((f) => `${folder}/extension/${f}`), `${folder}/HOW-TO-INSTALL.txt`, `${folder}/LICENSE.txt`];
+  const wanted = [...EXPECTED, 'HOW-TO-INSTALL.txt', 'LICENSE.txt'];
   const odd = [...wanted.filter((f) => !inside.has(f)).map((f) => `${f} is missing`), ...[...inside.keys()].filter((f) => !wanted.includes(f)).map((f) => `${f} does not belong in it`)];
   if (odd.length > 0) fail(odd.join(', '));
   for (const f of EXPECTED) {
@@ -171,14 +173,13 @@ function checkZip(zip, file, { dist, guide, folder }) {
       if (pointer === -1 || source.length < 200) fail(`${f} is not a built script`);
       source = Buffer.concat([source.subarray(0, pointer), source.subarray(source.indexOf('\n', pointer))]);
     }
-    if (!source.equals(inside.get(`${folder}/extension/${f}`))) fail(`${f} is not the built one`);
+    if (!source.equals(inside.get(f))) fail(`${f} is not the built one`);
   }
-  if (inside.get(`${folder}/HOW-TO-INSTALL.txt`)?.toString('utf8') !== wrapped(readFileSync(guide, 'utf8'))) fail('the guide is not the one it was made from');
-  const told = inside.get(`${folder}/HOW-TO-INSTALL.txt`).toString('utf8');
+  if (inside.get('HOW-TO-INSTALL.txt')?.toString('utf8') !== wrapped(readFileSync(guide, 'utf8'))) fail('the guide is not the one it was made from');
+  const told = inside.get('HOW-TO-INSTALL.txt').toString('utf8');
   if (told.split(/\s+/).join(' ') !== readFileSync(guide, 'utf8').split(/\s+/).join(' ')) fail('the guide lost words when its lines were cut');
   if (told.split('\n').some((line) => line.length > 90)) fail('the guide has a line too long for Notepad');
-  if (!readFileSync(LICENCE).equals(inside.get(`${folder}/LICENSE.txt`))) fail('the licence is not the one it was made from');
-  const firefox = folder.endsWith('-firefox');
+  if (!readFileSync(LICENCE).equals(inside.get('LICENSE.txt'))) fail('the licence is not the one it was made from');
   if ((JSON.parse(readFileSync(`${dist}/manifest.json`, 'utf8')).browser_specific_settings !== undefined) !== firefox) fail('it holds the build for the other browser');
   if (/in Firefox/.test(readFileSync(guide, 'utf8').split('\n')[0]) !== firefox) fail('it holds the guide for the other browser');
 }

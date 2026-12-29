@@ -20,12 +20,11 @@ Before you start
 Install (a few minutes)
 -----------------------
 
-1. Move the zip file you downloaded to a place you'll keep, such as Documents.
-2. Unzip it. On Windows, right-click the zip, choose "Extract All" and then "Extract". On a Mac, double-click it. On Linux, extract it. Opening the zip to look inside isn't enough.
-3. In Firefox, type  about:debugging  in the address bar and press Enter.
-4. Click "This Firefox", on the left.
-5. Click "Load Temporary Add-on". Open the folder called "extension" inside what you unzipped, and choose the file "manifest.json".
-6. Click the puzzle-piece icon next to the address bar, then the cog next to "Nobody Asked", and choose "Pin to Toolbar".
+1. Move the zip file you downloaded to a place you'll keep, such as Documents. You don't have to unzip it.
+2. In Firefox, type  about:debugging  in the address bar and press Enter.
+3. Click "This Firefox", on the left.
+4. Click "Load Temporary Add-on", and choose the zip. (Did you unzip it already? Then open the folder that made, and choose the file "manifest.json".)
+5. Click the puzzle-piece icon next to the address bar, then the cog next to "Nobody Asked", and choose "Pin to Toolbar".
 
 A welcome page opens by itself. Press "Play the demo" to see what it looks like.
 
@@ -35,7 +34,7 @@ Did you already have YouTube open? Reload those tabs once (F5, or Cmd+R on a Mac
 The one catch: it's temporary
 -----------------------------
 
-Firefox removes an add-on installed this way whenever you close Firefox. After a restart, do steps 3 to 5 again. Firefox forgets. It's nothing you said.
+Firefox removes an add-on installed this way whenever you close Firefox. After a restart, do steps 2 to 4 again. Firefox forgets. It's nothing you said.
 
 Your settings, your numbers, your log and any jokes you wrote may be gone when that happens. Only the jokes can be put back. Before you close Firefox, in Settings:
 
@@ -95,10 +94,13 @@ It can stop working whenever YouTube changes its page. If ads are suddenly not n
 Updating to a newer version
 ---------------------------
 
-An add-on installed this way may start again from zero, so save what you want to keep first (see "The one catch").
+Have you closed Firefox since you loaded it? Then it's gone already. Load the new zip as above, and that's all.
 
-1. In about:debugging, remove the old one.
-2. Unzip the new zip, and load it as above.
+If it's still there, don't remove it first. Your numbers and settings would go with it.
+
+1. To be safe, save what you want to keep (see "The one catch").
+2. Load the new zip as above. It takes the place of the one that's there, and your numbers and settings stay.
+3. Reload your YouTube tabs. The popup shows the new version number, at the bottom.
 
 
 Removing it
@@ -108,7 +110,7 @@ No hard feelings.
 
 1. In about:debugging, click "This Firefox", find Nobody Asked and click "Remove". Closing Firefox does the same.
 2. Reload any YouTube tabs you have open.
-3. After that you can delete the folder you unzipped.
+3. After that you can delete the zip.
 
 YouTube tabs that are still open each keep one small note until you close them. It holds which video was open, your place in it, how the refreshing was going, whether we'd muted it, and which joke you saw last, as a number. It has no titles.
 

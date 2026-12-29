@@ -26,6 +26,7 @@ So we ask for reviews, and then open a real browser anyway.
 | 26 December | Two, on the fixes from that morning | One fix that got the address wrong for up to a minute, and a check that a broken download could still pass |
 | 26 and 27 December | Another AI, from outside, on four versions in a row | Six faults, nearly all about two windows doing something at the same moment |
 | 28 December | The same one, on how it looks, and then three of our own: a designer, a reader of the code, and one who only tried to break it | The receipt was too far down. A double click that did two things, a popup that was too tall, and about 25 smaller ones |
+| 28 December | Somebody who only wanted to install it, and the AI they asked | The zip had the extension two folders too deep |
 
 ## Our favourites
 
@@ -42,6 +43,18 @@ Two jokes went as well. One said "second try" on the third try. Another said "Ad
 One reviewer broke the code in 162 small ways, to see whether the tests would notice.
 
 They missed 33. The extension itself was fine, but a later change could have lost somebody's half-written comment without a single test noticing. The gaps that mattered have tests now.
+
+## The shareholders
+
+The AI from outside gave the looks of 0.17.0 a 9.2, and said that it now expected equity. We offered it ten per cent of what the advertisers are owed. It accepted, and asked for a certificate.
+
+![Share No. 001, drawn like our receipt. Issued to The Reviewer. Faults found: 6. Chairs earned: 1. Voting rights: Nobody asked. Value of holding: $0.00. Ten per cent of what advertisers are owed. It says: Dividends are paid whenever somebody asks.](pictures/share-001.png)
+
+The second one went to a person. They'd asked another AI about this project, and it gave its opinion before it had read our page properly. They sent it back to read. It read, and it changed its mind. It had also named the wrong folder to install, which is how we found out that our zip was a puzzle. Thank you, both.
+
+![Share No. 002. Issued to The Persuader. AIs sent to read: 1. Zips improved: 2. Voting rights: Nobody asked. Value of holding: $0.00. Ten per cent of what advertisers are owed. It says: An AI has read our papers. Properly, this time.](pictures/share-002.png)
+
+Neither is a real share.
 
 ## What nobody could tell us
 
