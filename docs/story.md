@@ -2,7 +2,7 @@
 
 Fifteen days, from a daft idea to something you can download. We've left the mistakes in, because those are the parts worth reading.
 
-A word on who did what. One person, called "the owner" here, had the idea, made the decisions and watched a great many videos in the name of testing. AI assistants wrote most of the code, the tests and the words, this page included. "We" means all of us.
+A word on who did what. One person had the idea, made the decisions and watched a great many videos in the name of testing. That's [Sugarcane SK](https://github.com/Sugarcane-SK), called "the owner" from here on. AI assistants wrote most of the code, the tests and the words, this page included. "We" means all of us.
 
 ## The idea (12 December)
 

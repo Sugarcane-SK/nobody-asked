@@ -27,6 +27,7 @@ So we ask for reviews, and then open a real browser anyway.
 | 26 and 27 December | Another AI, from outside, on four versions in a row | Six faults, nearly all about two windows doing something at the same moment |
 | 28 December | The same one, on how it looks, and then three of our own: a designer, a reader of the code, and one who only tried to break it | The receipt was too far down. A double click that did two things, a popup that was too tall, and about 25 smaller ones |
 | 28 December | Somebody who only wanted to install it, and the AI they asked | The zip had the extension two folders too deep |
+| 29 December | The same AI from outside, on these pages | Our list of things to try told you to switch the extension off, and never on again. Going through it ourselves, we found five more places like that |
 
 ## Our favourites
 

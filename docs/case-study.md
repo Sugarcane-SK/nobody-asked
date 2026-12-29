@@ -10,7 +10,7 @@ They added one instruction: "Do not skip any other loopholes."
 
 ## The trouble with a promise
 
-Nobody Asked sends nothing anywhere. We like that promise, but it means we can't go and look when something breaks. All we had was one sentence and one log.
+Nobody Asked sends us nothing. We like that promise, but it means we can't go and look when something breaks. All we had was one sentence and one log.
 
 We also couldn't make it happen again. In a test browser the very same version dodged a real ad in the middle of a video, and landed on the right second.
 

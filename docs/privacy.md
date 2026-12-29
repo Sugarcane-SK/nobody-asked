@@ -2,7 +2,7 @@
 
 Last updated on 28 December 2026.
 
-**Nobody Asked collects nothing.** It has no servers, no accounts and no way of counting who uses it. If you're the only one, we'd never know. It sends nothing to anyone.
+**Nobody Asked collects nothing.** It has no servers, no accounts and no way of counting who uses it. If you're the only one, we'd never know. It sends nothing by itself.
 
 It does refresh the YouTube page you're on. YouTube sees that as you loading the page again.
 

@@ -75,7 +75,7 @@ The first three are the owner's own words, tidied up, and so is the one about pr
 ## Rules it has to keep
 
 1. **One permission.** It asks for `storage`, and runs on www.youtube.com only.
-2. **Nothing leaves your computer.** No account, no counting of users, no requests of its own.
+2. **Nothing leaves your computer unless you send it.** No account, no counting of users, no requests of its own.
 3. **No titles, links or video ids in what it stores.** The open tab holds the current video's id, because that's how you get your place back.
 4. **No AI inside.** It follows fixed rules that anybody can read.
 5. **No false claims.** It says "ads not watched", and never "time saved".

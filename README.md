@@ -13,7 +13,7 @@ Rather not have the page refreshed? Choose "Mute and cover" in Settings. The ad 
 - **Runs in** Chrome 110 or newer, and in Firefox 140 or newer, on a computer. In Firefox we've only tried it on pretend ads.
 - **Asks for** one permission, and runs on www.youtube.com only.
 - **Speaks** English only, with one optional set of jokes in Hinglish.
-- **Sends** nothing to anyone. There's no account and no tracking.
+- **Sends** nothing by itself. There's no account and no tracking. The share buttons open another site, and only when you press one.
 - **Has no AI inside.** It follows fixed rules. AI did write most of it, and [we say how](#how-it-was-made).
 
 ## Read this first
@@ -66,6 +66,12 @@ It spares you the ad, not the wait. Three times it took longer than the ad would
 
 **This version, 0.17.2, is 0.17.1 in an easier zip, and 0.17.1 has met three of them.** All three played before a video, and all three went after two refreshes, with the video back in about 10 seconds. Earlier that night, a version just before it was seen dodging ads in the middle of a video too, but in a private window, where nothing is counted. [All the numbers](docs/measurements.md) are here, along with what we haven't measured.
 
+You also get a receipt.
+
+![A sample receipt. Ad time not watched, 25 minutes and 10 seconds or more. Refreshes spent, 82. Longest argument, 9. Times surrendered, 0. Owed to advertisers, $0.00. On a red stub: 36 ads dodged](docs/pictures/receipt-sample.png)
+
+These figures are made up. Yours will have your own.
+
 ## It tries not to be a nuisance
 
 - **Typing something?** A comment, a search, anything. It won't refresh. The ad is only muted and covered.
@@ -113,9 +119,9 @@ Would you like to help? [CONTRIBUTING.md](CONTRIBUTING.md) says how, and what we
 
 ## How it was made
 
-One person had the idea, made the decisions and tried it on real ads. [Claude](https://claude.com), Anthropic's AI, wrote most of the code, the tests and the words, and reviewed them too. "We" in these papers means that person and the AI.
+[Sugarcane SK](https://github.com/Sugarcane-SK), one person, had the idea, made the decisions and tried it on real ads. [Claude](https://claude.com), Anthropic's AI, wrote most of the code, the tests and the words, and reviewed them too. "We" in these papers means that person and the AI.
 
-Another AI has reviewed it five times: four times for faults, which turned up six, all fixed since, and once for how it looks, with a second look after that. It gave the looks of 0.17.0 a 9.2 out of 10, and says it now expects equity. We've offered it ten per cent of what the advertisers are owed, which is $0.00. It accepted. [Its share](docs/reviews.md#the-shareholders) hangs beside that of somebody who sent another AI back to read all this.
+Another AI has reviewed it six times. Four were for faults in the code, and turned up six. One was for how it looks, with a second look after that. The last was for these pages, and turned up a list of tests that told you to switch the extension off, and never on again. All of that is fixed. It gave the looks of 0.17.0 a 9.2 out of 10, and says it now expects equity. We've offered it ten per cent of what the advertisers are owed, which is $0.00. It accepted. [Its share](docs/reviews.md#the-shareholders) hangs beside that of somebody who sent another AI back to read all this.
 
 As far as we know, no other person has looked through the code yet. If you do, please tell us what you find.
 
