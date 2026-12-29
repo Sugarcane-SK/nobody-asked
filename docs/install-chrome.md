@@ -3,7 +3,7 @@ Installing Nobody Asked
 
 When a YouTube ad starts, this mutes it, covers it with a one-line joke, refreshes the page and puts you back where you were. If the ad is still there, it tries again, up to 40 times. After that it keeps the ad covered.
 
-There's no AI inside and no account, and it sends nothing anywhere.
+There's no AI inside and no account, and it sends nothing by itself.
 
 Already have it? Don't install it again. Go to "Updating to a newer version", near the end.
 
@@ -25,7 +25,7 @@ Install (a few minutes)
 3. In Chrome, type  chrome://extensions  in the address bar and press Enter.
 4. Switch on "Developer mode", at the top right.
 5. Click "Load unpacked". Click once on the folder you unzipped, and press "Select Folder" ("Select" on a Mac). If you went into the folder, Windows shows you only one called "icons", because that window leaves out files. That's fine. Leave "icons" alone and press the button.
-6. Click the puzzle-piece icon next to the address bar, and pin "Nobody Asked".
+6. Click the puzzle-piece icon next to the address bar, and pin "Nobody Asked". (Its full name is longer: "Nobody Asked: ad dodger for YouTube™".)
 
 If Chrome says the manifest file is missing, it was another folder. It's the one with HOW-TO-INSTALL.txt in it. If you find that file among your own things, unzip again into a new folder, and use that.
 
@@ -90,7 +90,7 @@ This keeps your numbers and settings, whatever version you have now. Don't press
 2. In chrome://extensions, press "Details" on the Nobody Asked card, and look for "Loaded from". That's the folder to update. If you started with 0.17.1 or older, it's the one called "extension", not the folder around it.
 3. If you're writing your own jokes, press "Save pack" now, because step 5 closes the Settings tab.
 4. Copy everything from the new folder into that one, and say yes to replacing what's there. You don't have to delete anything first. Don't rename or move that folder.
-5. In chrome://extensions, press the round arrow on the Nobody Asked card. Then reload your YouTube tabs. The popup shows the version number, at the bottom. If it's still the old one, the files went into another folder. Go back to step 2.
+5. In chrome://extensions, press the round arrow on the Nobody Asked card. Coming from 0.17.2 or older, the card then gets a longer name. It's the same extension. Then reload your YouTube tabs. The popup shows the version number, at the bottom. If it's still the old one, the files went into another folder. Go back to step 2.
 6. Delete the new zip and the new folder. Keep the one you updated, even if its name shows an old version.
 
 

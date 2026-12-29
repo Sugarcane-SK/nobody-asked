@@ -64,7 +64,7 @@ For one person, so far. These are real ads in an ordinary Chrome, from 20 to 28 
 
 It spares you the ad, not the wait. Three times it took longer than the ad would have.
 
-**This version, 0.17.2, is 0.17.1 in an easier zip, and 0.17.1 has met three of them.** All three played before a video, and all three went after two refreshes, with the video back in about 10 seconds. Earlier that night, a version just before it was seen dodging ads in the middle of a video too, but in a private window, where nothing is counted. [All the numbers](docs/measurements.md) are here, along with what we haven't measured.
+**This version, 0.17.3, deals with ads exactly as 0.17.1 did, and 0.17.1 has met three of them.** All three played before a video, and all three went after two refreshes, with the video back in about 10 seconds. Earlier that night, a version just before it was seen dodging ads in the middle of a video too, but in a private window, where nothing is counted. [All the numbers](docs/measurements.md) are here, along with what we haven't measured.
 
 You also get a receipt.
 
@@ -84,7 +84,7 @@ It deals with ads that play in the video itself. Banners, sponsored tiles, YouTu
 
 ## What it keeps
 
-It keeps your settings, your numbers and a log of your last 100 ads, all on your own computer. It never keeps video titles, links or anything about your account. [The whole list](docs/privacy.md) is short.
+It keeps your settings, your numbers and a log of your last 100 ads, all on your own computer. An open tab remembers which video is on and where you were. It never keeps video titles, links or anything about your account. [The whole list](docs/privacy.md) is short.
 
 ## Questions people ask
 
@@ -143,6 +143,8 @@ That checks everything and makes two folders, `dist` for Chrome and `dist-firefo
 
 - **In Chrome**, open `chrome://extensions`, switch on Developer mode, press "Load unpacked" and choose `dist`.
 - **In Firefox**, open `about:debugging`, choose "This Firefox", then "Load Temporary Add-on", and pick `dist-firefox/manifest.json`.
+
+To make the zips as well, run `npm run build` and then `node scripts/package.mjs`. The ones people download are in `release`, and the ones for the stores in `release/store`.
 
 You don't have to wait for an ad to see it. Press "Play the demo" on the welcome page.
 

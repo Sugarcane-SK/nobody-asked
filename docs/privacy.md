@@ -1,8 +1,10 @@
 # Privacy
 
-Last updated on 28 December 2026.
+Last updated on 29 December 2026.
 
-**Nobody Asked collects nothing.** It has no servers, no accounts and no way of counting who uses it. If you're the only one, we'd never know. It sends nothing by itself.
+**It sends us nothing.** We have no servers and no accounts. GitHub tells us how often a zip was downloaded, and a store would tell us roughly how many people have it. Neither says who they are. It keeps a few things on your own computer, and sends nothing by itself.
+
+(Chrome's store would call some of that "web history", "user activity" and "website content", though none of it comes to us: which video is open in a tab and where you were in it, when your last 100 ads came and how long they were, and why one was only covered, such as the page being scrolled down.)
 
 It does refresh the YouTube page you're on. YouTube sees that as you loading the page again.
 

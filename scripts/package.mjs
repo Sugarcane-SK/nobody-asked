@@ -2,6 +2,7 @@
 // for Chrome and release/nobody-asked-<version>-firefox.zip for Firefox, each
 // with the extension at the top of it, beside a plain-language install guide. Source maps are left
 // out. Nothing is uploaded anywhere. No libraries: the zip is written with Node's built-in zlib.
+// Two more go to release/store/, for the Chrome and Firefox stores: the same files without the guide.
 // Run: npm run package   (which runs every check and builds first; it stops at the first one that fails)
 import { createHash } from 'node:crypto';
 import { crc32 as nodeCrc32, deflateRawSync, inflateRawSync } from 'node:zlib';
@@ -60,7 +61,8 @@ const LICENCE = existsSync('LICENSE') ? 'LICENSE' : 'public-only/LICENSE';
  * One zip: the built files, HOW-TO-INSTALL.txt (the guide) and LICENSE.txt, all at the top. Unzipping makes a folder with the zip's
  * name, and that is the one to load: until 0.17.1 it was two folders further in, and nobody guesses that. Firefox takes the zip as it is.
  */
-function writeZip({ dist, guide, suffix }) {
+// (the stores get zips of their own, without the guide: it is about loading the extension by hand)
+function makeZip({ dist, guide, suffix, folder = 'release' }) {
   if (!existsSync(`${dist}/manifest.json`)) {
     console.error(`${dist}/ is missing: run "npm run build" first.`);
     process.exit(1);
@@ -71,7 +73,8 @@ function writeZip({ dist, guide, suffix }) {
   const entries = walk(dist)
     .filter((f) => !f.endsWith('.map'))
     .map((f) => ({ name: relative(dist, f).replaceAll('\\', '/'), data: shipped(f) }));
-  entries.push({ name: 'HOW-TO-INSTALL.txt', data: Buffer.from(wrapped(readFileSync(guide, 'utf8'))) }, { name: 'LICENSE.txt', data: readFileSync(LICENCE) });
+  if (guide !== null) entries.push({ name: 'HOW-TO-INSTALL.txt', data: Buffer.from(wrapped(readFileSync(guide, 'utf8'))) });
+  entries.push({ name: 'LICENSE.txt', data: readFileSync(LICENCE) });
 
   const locals = [];
   const centrals = [];
@@ -119,13 +122,11 @@ function writeZip({ dist, guide, suffix }) {
   end.writeUInt32LE(centralSize, 12);
   end.writeUInt32LE(offset, 16);
 
-  mkdirSync('release', { recursive: true });
-  const out = `release/nobody-asked-${version}${suffix}.zip`;
+  mkdirSync(folder, { recursive: true });
+  const out = `${folder}/nobody-asked-${version}${suffix}.zip`;
   const zip = Buffer.concat([...locals, ...centrals, end]);
-  checkZip(zip, out, { dist, guide, firefox: suffix === '-firefox' });
-  writeFileSync(out, zip);
-  console.log(`wrote ${out} (${entries.length} files, checked)`);
-  return { name: out.split('/')[1], sum: createHash('sha256').update(zip).digest('hex') };
+  checkZip(zip, out, { dist, guide, firefox: suffix.startsWith('-firefox') });
+  return { out, zip, files: entries.length, name: out.split('/').at(-1), sum: createHash('sha256').update(zip).digest('hex') };
 }
 
 /** Every file the extension is made of. A new one has to be added here on purpose, so nothing is left out or let in by accident. */
@@ -163,7 +164,7 @@ function checkZip(zip, file, { dist, guide, firefox }) {
     at += 46 + nameLength + zip.readUInt16LE(at + 30) + zip.readUInt16LE(at + 32);
   }
   if (at !== end || zip.readUInt32LE(end + 12) !== end - list || zip.readUInt16LE(end + 8) !== inside.size) fail('its end does not match its list of files');
-  const wanted = [...EXPECTED, 'HOW-TO-INSTALL.txt', 'LICENSE.txt'];
+  const wanted = [...EXPECTED, ...(guide === null ? [] : ['HOW-TO-INSTALL.txt']), 'LICENSE.txt'];
   const odd = [...wanted.filter((f) => !inside.has(f)).map((f) => `${f} is missing`), ...[...inside.keys()].filter((f) => !wanted.includes(f)).map((f) => `${f} does not belong in it`)];
   if (odd.length > 0) fail(odd.join(', '));
   for (const f of EXPECTED) {
@@ -175,18 +176,28 @@ function checkZip(zip, file, { dist, guide, firefox }) {
     }
     if (!source.equals(inside.get(f))) fail(`${f} is not the built one`);
   }
+  if (!readFileSync(LICENCE).equals(inside.get('LICENSE.txt'))) fail('the licence is not the one it was made from');
+  if ((JSON.parse(readFileSync(`${dist}/manifest.json`, 'utf8')).browser_specific_settings !== undefined) !== firefox) fail('it holds the build for the other browser');
+  if (guide === null) return;
   if (inside.get('HOW-TO-INSTALL.txt')?.toString('utf8') !== wrapped(readFileSync(guide, 'utf8'))) fail('the guide is not the one it was made from');
   const told = inside.get('HOW-TO-INSTALL.txt').toString('utf8');
   if (told.split(/\s+/).join(' ') !== readFileSync(guide, 'utf8').split(/\s+/).join(' ')) fail('the guide lost words when its lines were cut');
   if (told.split('\n').some((line) => line.length > 90)) fail('the guide has a line too long for Notepad');
-  if (!readFileSync(LICENCE).equals(inside.get('LICENSE.txt'))) fail('the licence is not the one it was made from');
-  if ((JSON.parse(readFileSync(`${dist}/manifest.json`, 'utf8')).browser_specific_settings !== undefined) !== firefox) fail('it holds the build for the other browser');
   if (/in Firefox/.test(readFileSync(guide, 'utf8').split('\n')[0]) !== firefox) fail('it holds the guide for the other browser');
 }
 
 const made = [
-  writeZip({ dist: 'dist', guide: 'docs/install-chrome.md', suffix: '' }),
-  writeZip({ dist: 'dist-firefox', guide: 'docs/install-firefox.md', suffix: '-firefox' }),
+  makeZip({ dist: 'dist', guide: 'docs/install-chrome.md', suffix: '' }),
+  makeZip({ dist: 'dist-firefox', guide: 'docs/install-firefox.md', suffix: '-firefox' }),
 ];
+const forStores = [
+  makeZip({ dist: 'dist', guide: null, suffix: '-chrome-store', folder: 'release/store' }),
+  makeZip({ dist: 'dist-firefox', guide: null, suffix: '-firefox-store', folder: 'release/store' }),
+];
+// only once all four are in order: a store zip must never be older than the others
+for (const { out, zip, files } of [...made, ...forStores]) {
+  writeFileSync(out, zip);
+  console.log(`wrote ${out} (${files} files, checked)`);
+}
 // so that anyone can check that the zip they have is this one
 writeFileSync('release/SHA256SUMS.txt', made.map((m) => `${m.sum}  ${m.name}\n`).join(''));

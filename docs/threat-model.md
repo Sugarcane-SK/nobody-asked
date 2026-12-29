@@ -48,7 +48,7 @@ You don't have to take our word for it. The code is all here to read.
 
 - It asks for one permission, `storage`, and runs on www.youtube.com only.
 - It stores no titles, no links and no video ids outside the open tab. [Privacy](privacy.md) has the whole list.
-- It has no code that sends anything off your computer. For the popup, Settings and the welcome page, the browser enforces that too.
+- It sends nothing off your computer by itself. The share buttons do nothing until you press them. Then they open another site with your number in the address, and a joke if you added one. The browser also stops the popup, Settings and the welcome page from contacting any server on their own.
 - What you type is never kept. It only checks whether the box is empty.
 
 ## Promises nobody could keep

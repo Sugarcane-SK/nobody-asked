@@ -10,10 +10,10 @@ describe('the zip people download', () => {
   const script = readFileSync('scripts/package.mjs', 'utf8');
   it('has the extension at the top, where Windows, a Mac and Firefox look for it', () => {
     expect(script).toContain("name: relative(dist, f).replaceAll('\\\\', '/')");
-    expect(script).not.toMatch(/\$\{folder\}|\/extension\//);
+    expect(script).not.toMatch(/name: `\$\{folder\}|\/extension\//);
   });
   it('carries the version in its file name, so people can tell zips apart', () => {
-    expect(script).toContain('const out = `release/nobody-asked-${version}${suffix}.zip`;');
+    expect(script).toContain('const out = `${folder}/nobody-asked-${version}${suffix}.zip`;');
   });
 });
 

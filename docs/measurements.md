@@ -36,7 +36,7 @@ Many ads can be skipped by hand after 5 seconds. The log doesn't say which. So n
 
 ## This version
 
-**0.17.2 is 0.17.1 in an easier zip.** The extension is the same, so what follows goes for both.
+**0.17.2 and 0.17.3 deal with ads exactly as 0.17.1 did.** The script that runs on the page is the same, so what follows goes for all three.
 
 **0.17.1 has met three real ads**, in the small hours of 28 December, in the same Chrome as above. They're in the table. All three played before a video, and all three went after two refreshes. The ads were 15, 37 and 54 seconds long, and the video was back after 9.5 to 10.3 seconds.
 

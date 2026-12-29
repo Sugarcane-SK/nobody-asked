@@ -338,8 +338,8 @@ describe('the welcome demo lights up its steps', () => {
   it('keeps every note from before, sorted under three names', async () => {
     await welcome();
     expect([...document.querySelectorAll('#good-to-know h3')].map((h) => h.textContent)).toEqual(['First Things', 'Make It Yours', 'Small Print']);
-    expect(document.querySelectorAll('#good-to-know li')).toHaveLength(10); // (the tenth: full screen, since 0.17.0)
+    expect(document.querySelectorAll('#good-to-know li')).toHaveLength(11); // (the tenth: full screen, since 0.17.0; the eleventh: what it keeps, since 0.17.3)
     await welcome({ mode: 'cover' });
-    expect(document.querySelectorAll('#good-to-know li')).toHaveLength(10);
+    expect(document.querySelectorAll('#good-to-know li')).toHaveLength(11);
   });
 });

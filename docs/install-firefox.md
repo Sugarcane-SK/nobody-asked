@@ -3,7 +3,7 @@ Installing Nobody Asked in Firefox
 
 When a YouTube ad starts, this mutes it, covers it with a one-line joke, refreshes the page and puts you back where you were. If the ad is still there, it tries again, up to 40 times. After that it keeps the ad covered.
 
-There's no AI inside and no account, and it sends nothing anywhere.
+There's no AI inside and no account, and it sends nothing by itself.
 
 Already have it? Don't install it again. Go to "Updating to a newer version", near the end.
 
@@ -24,7 +24,7 @@ Install (a few minutes)
 2. In Firefox, type  about:debugging  in the address bar and press Enter.
 3. Click "This Firefox", on the left.
 4. Click "Load Temporary Add-on", and choose the zip. (Did you unzip it already? Then open the folder that made, and choose the file "manifest.json".)
-5. Click the puzzle-piece icon next to the address bar, then the cog next to "Nobody Asked", and choose "Pin to Toolbar".
+5. Click the puzzle-piece icon next to the address bar, then the cog next to "Nobody Asked", and choose "Pin to Toolbar". (Its full name is longer: "Nobody Asked: ad dodger for YouTube™".)
 
 A welcome page opens by itself. Press "Play the demo" to see what it looks like.
 

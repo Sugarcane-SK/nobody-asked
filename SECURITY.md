@@ -12,7 +12,7 @@ Only the newest version gets fixes.
 
 It asks for the `storage` permission and runs on `https://www.youtube.com/*`. That still means it can read and change the whole YouTube page you're on.
 
-It has no code that sends anything off your computer. For its own pages (the popup, Settings and the welcome page), the browser enforces that.
+It sends nothing off your computer by itself. The share buttons do nothing until you press them. Then they open another site with your number in the address, and a joke if you added one. The browser also stops the popup, Settings and the welcome page from contacting any server on their own.
 
 For the script on YouTube's page there's no such lock. There, you only have the code to go on, so we haven't squeezed or scrambled it.
 

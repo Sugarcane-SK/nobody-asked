@@ -236,7 +236,7 @@ function drawWelcome(doc: Document, root: HTMLElement, deps: WelcomeDeps, chosen
         'p',
         { class: 'sub' },
         on
-          ? `When a YouTube ad starts, it mutes the ad and covers it with one dry line${coverMode ? ' until it ends' : ', then refreshes the page until the ad is gone'}. You just watch your video.`
+          ? `When a YouTube ad starts, it mutes the ad and covers it with one dry line${coverMode ? ' until it ends' : ', then refreshes the page and puts you back where you were'}. You just watch your video.`
           : 'Ads play as normal until you switch it on: click the toolbar icon and use the switch.',
       ),
     ),
@@ -289,7 +289,7 @@ function drawWelcome(doc: Document, root: HTMLElement, deps: WelcomeDeps, chosen
         ),
         card(
           'Make It Yours',
-          ...(coverMode ? [el(doc, 'li', {}, 'You chose "Mute and cover". Settings also has "Refresh", which refreshes the page until the ad is gone.')] : []),
+          ...(coverMode ? [el(doc, 'li', {}, 'You chose "Mute and cover". Settings also has "Refresh", which refreshes the page to get rid of the ad.')] : []),
           el(doc, 'li', {}, 'There are six sets of jokes to choose from, or you can write your own. They\'re in Settings, under Roasts.'),
           el(doc, 'li', {}, 'Light or dark? Pick one in Settings, or let it follow your browser.'),
         ),
@@ -305,6 +305,7 @@ function drawWelcome(doc: Document, root: HTMLElement, deps: WelcomeDeps, chosen
           ),
           ...(coverMode || settings.inFullScreen === 'refresh' ? [] : [el(doc, 'li', {}, "In full screen it doesn't refresh, because that would drop you out of it. The ad is muted and covered until it ends, and you can still press Skip. Settings can change that.")]),
           el(doc, 'li', {}, "It works on YouTube's video pages, and it never phones home."),
+          el(doc, 'li', {}, 'This browser keeps your settings, your numbers and a log of your last 100 ads: when each one came and why one was only covered. An open tab remembers which video is on and where you were.'),
           el(doc, 'li', {}, "YouTube says ad blocking goes against its terms. We don't know if it counts this. We have nothing to do with YouTube or Google."),
           el(doc, 'li', {}, 'Something off? In Settings, under About & Privacy, "Report a problem" copies a report you can post on our GitHub page.'),
         ),

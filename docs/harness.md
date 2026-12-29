@@ -17,7 +17,7 @@ It checks these in order, and stops at the first failure:
 5. The version number of the build, which has to match the source.
 6. The Firefox build.
 
-`npm run package` does all of that, then makes the two zips and checks what's inside them.
+`npm run package` does all of that, then makes four zips, two to load by hand and two for the stores, and checks what's inside them.
 
 ## What each check catches, and what it can't
 
@@ -117,7 +117,7 @@ It sends us nothing, on purpose, so we have to ask.
 1. Put the new version in `manifest.json`, `package.json` and `package-lock.json`, and write what changed in `CHANGELOG.md`. Read the requirements, the front page and the numbers again. A test fails until they name the new version.
 2. Run `npm run package`. It runs every check first, then makes both zips and `SHA256SUMS.txt` in `release/`.
 3. Load it in a browser, and let it meet a real ad.
-4. Tag the commit `v` and the version, such as `v0.16.0`. Make a release from that tag, with both zips and `SHA256SUMS.txt`.
+4. Tag the commit `v` and the version, such as `v0.16.0`. Make a release from that tag, with both zips and `SHA256SUMS.txt`. The two in `release/store` are for the stores. They don't go on the releases page.
 
 Never upload zips made before the last change to the code. We've nearly done it.
 

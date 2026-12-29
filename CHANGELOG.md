@@ -2,6 +2,16 @@
 
 The newest is at the top. Everything before 0.16.0 was private: one person used it, and it changed several times a day. It's here for anyone who enjoys watching a thing go wrong in small steps. The longer story is in [docs/story.md](docs/story.md).
 
+## 0.17.3, 29 December 2026
+
+This one is about getting ready for the browsers' own stores. It isn't in either of them yet. Nothing has changed in how it deals with an ad.
+
+- **A longer name:** "Nobody Asked: ad dodger for YouTube™". We know of two other things called Nobody Asked, and neither is for YouTube. The popup and our own pages go on saying the short one.
+- **A smaller promise.** The line under the name, the welcome page and Settings all said that it refreshes until the ad is gone. One in 47 didn't go.
+- **It says sooner what it keeps.** The welcome page tells you about the log, and that the log knows why an ad was only covered. Settings says so as well.
+- **No page says any more that nothing is ever sent.** The share buttons put your number, and a joke if you chose one, in the address of the site you pick, when you press one. The guides and the safety page had forgotten that.
+- **Two more zips for whoever builds it**, for the stores, without the guide about loading it by hand.
+
 ## 0.17.2, 29 December 2026
 
 Somebody wanted to install this, and asked an AI how. It told them to load the folder they'd just unzipped, which is what anybody would guess, and it was wrong. The right one was two folders further in.

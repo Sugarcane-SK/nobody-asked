@@ -1,13 +1,13 @@
 {
   "name": "nobody-asked",
-  "version": "0.17.2",
+  "version": "0.17.3",
   "private": true,
   "license": "GPL-3.0-or-later",
   "type": "module",
   "engines": {
     "node": "^24.15.0 || >=26"
   },
-  "description": "A browser extension that mutes YouTube ads, covers them with a dry remark and refreshes the page until they are gone.",
+  "description": "A browser extension that mutes YouTube ads, covers them with a dry joke, then refreshes the page and puts you back where you were.",
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit",

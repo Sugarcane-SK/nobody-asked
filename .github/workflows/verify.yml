@@ -1,4 +1,5 @@
-# Runs every check on each change, on Windows and on Linux.
+# Runs every check on each change, on Windows and on Linux (both kinds of processor), and builds the zips there.
+# The checksum of the files inside should be the same on every machine. The zips themselves may be packed differently.
 name: verify
 on:
   push:
@@ -11,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest]
+        os: [windows-latest, ubuntu-latest, ubuntu-24.04-arm]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
@@ -21,3 +22,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run verify
+      - run: node scripts/package.mjs
+      - name: Checksums of the zips
+        shell: bash
+        run: echo "::notice title=${{ matrix.os }}::files $(find dist dist-firefox -type f ! -name '*.map' | LC_ALL=C sort | xargs cat | sha256sum | cut -c1-64), zips $(cd release && sha256sum *.zip store/*.zip | tr '\n' ' ')"

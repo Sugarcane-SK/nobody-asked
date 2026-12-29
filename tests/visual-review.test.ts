@@ -114,7 +114,7 @@ describe('settings that do nothing are out of the way', () => {
     for (const mode of ['refresh', 'cover']) {
       await options({ [KEYS.settings]: { mode } });
       const row = $('mode-cover').closest('.setting')?.textContent ?? '';
-      expect(row).toContain('Refresh mutes the ad, refreshes the page and puts you back where you were, until the ad is gone.');
+      expect(row).toContain("Refresh mutes the ad, refreshes the page and puts you back where you were. If the ad is still there, it tries again."); // (since 0.17.3: one ad in 47 didn't go)
       expect(row).toContain('Mute and cover silences the ad and hides it until it ends. The page never refreshes, and the ad counts as covered, not dodged.');
     }
   });
