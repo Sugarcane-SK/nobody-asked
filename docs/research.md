@@ -11,6 +11,13 @@ There are extensions too:
 - **[YouTube Ad Punisher](https://github.com/antonpictures/youtube-punisher)** refreshes the page. It's the best-known one we've found, and we only found it late.
 - **[SkipBounce](https://chromewebstore.google.com/detail/youtube-skipbounce-2026/cmhcckgnddmpclpmfbicaafeeeopaobj)** refreshes when a Skip button appears.
 
+On 29 December we looked again, and found more. This is what their store pages say. We haven't tried them.
+
+- **[Reroll](https://chromewebstore.google.com/detail/edpbcaoflhdemlnhfemnpkoidhdjanmj)** is the closest to ours. It refreshes up to four times, mutes and covers the player, and goes back to your place. Ads in the middle of a video are in the paid version.
+- **[YTAdSkip](https://chromewebstore.google.com/detail/jkcahebhbppkabfafnhjmpommpfoclnp)** refreshes when it sees an ad. It had 430 users, the most of those in the stores.
+- **[Youtube Ads Reloader](https://chromewebstore.google.com/detail/kmdmifjfhkedajogkhkhmcfeilombahh)** does the same, and calls itself very primitive.
+- **[YARE 7](https://addons.mozilla.org/firefox/addon/yare7/)**, for Firefox, is mostly about videos that hang.
+
 Plenty of people are annoyed by ads. We found nothing to show that they're waiting for a tool like this one. We built it anyway.
 
 ## What we kept an eye on

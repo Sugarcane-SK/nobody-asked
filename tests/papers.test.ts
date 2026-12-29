@@ -53,3 +53,19 @@ describe('the pages, read by somebody from outside', () => {
     expect(existsSync(join(ROOT, 'docs', 'pictures', 'receipt-sample.png'))).toBe(true);
   });
 });
+
+// People and AIs skim the top of the front page
+describe('the front page says what this is', () => {
+  const top = paper('README.md').slice(0, 700);
+  it.each(['free, open-source browser extension', 'Chrome and Firefox', 'YouTube ad', 'mutes', 'puts you back where you were'])('near the top: %s', (words) => expect(top).toContain(words));
+  it('answers people\'s questions, and sends them to the warning about YouTube\'s terms', () => {
+    const asked = paper('README.md').split('## Questions people ask')[1]?.split(' ## ')[0] ?? '';
+    expect(asked.match(/\?\*\*/g)?.length).toBe(9);
+    expect(asked).toContain('(#read-this-first)');
+  });
+  // Reroll mutes and covers too, and others refresh: we are not the only one in anything but the jokes
+  it('never claims to be the only one', () => {
+    for (const at of [['README.md'], ['docs', 'research.md'], ['docs', 'is-it-for-you.md']]) expect(paper(...at), at.join('/')).not.toMatch(/\b(the only (extension|one that)|no other (extension|tool)|the first (extension|to))\b/i);
+    for (const name of ['YTAdSkip', 'Reroll', 'YouTube Ad Punisher']) expect(paper('docs', 'research.md')).toContain(name);
+  });
+});

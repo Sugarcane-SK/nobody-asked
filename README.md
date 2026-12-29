@@ -2,9 +2,9 @@
 
 Ad starts. Nobody asked. Refresh.
 
-You know the move. A YouTube ad starts, you refresh the page, and sometimes it's gone. This does that for you.
+**Nobody Asked is a free, open-source browser extension for Chrome and Firefox.** When a YouTube ad plays, it mutes the ad, covers it with one dry line, refreshes the page and puts you back where you were. If the ad is still there, it tries again.
 
-It mutes the ad, covers it with one dry line, refreshes the page and puts you back where you were. If the ad is still there, it tries again.
+You know the move. You've been doing it by hand.
 
 ![The cover on a video. In large letters: "Somebody paid for this. It wasn't us." Under it, "It'll refresh in a moment." and a button, "Let this one play"](docs/pictures/cover.png)
 
@@ -42,7 +42,7 @@ You don't need a GitHub account for this, or any other. Get the zip for your bro
 2. Open `about:debugging`, and choose "This Firefox".
 3. Press "Load Temporary Add-on", and pick the zip.
 
-Firefox forgets it each time you close the browser, and you'll have to load it again. Your numbers and settings may go with it, and the Firefox guide says what you can save. That's because Mozilla hasn't signed it yet. It isn't in the Chrome store yet either.
+Firefox forgets it each time you close the browser, because Mozilla hasn't signed it yet. You'll have to load it again, and your numbers and settings may be gone. The Firefox guide says what you can save. It isn't in the Chrome store yet either.
 
 **Then reload any YouTube tabs you have open.** It only joins pages that load after you install it.
 
@@ -86,6 +86,35 @@ It deals with ads that play in the video itself. Banners, sponsored tiles, YouTu
 
 It keeps your settings, your numbers and a log of your last 100 ads, all on your own computer. It never keeps video titles, links or anything about your account. [The whole list](docs/privacy.md) is short.
 
+## Questions people ask
+
+**Is there an extension that refreshes YouTube when an ad plays?**
+Yes, this one, and it isn't the only one. YouTube Ad Punisher, YTAdSkip and Reroll refresh too. This one comes with jokes.
+
+**Does refreshing the page get rid of a YouTube ad?**
+Often, but seldom at the first go. For one person, over nine days in December 2026, 46 of the 47 ads it refreshed went away. It usually took two refreshes.
+
+**How do I get rid of YouTube ads without an ad blocker?**
+YouTube Premium is the surest way, and it's within the rules. Refreshing the page often works too, and this does it for you.
+
+**Is it an ad blocker?**
+No. An ad blocker usually keeps the ad from appearing at all. Here the ad does start, and then it's muted, covered and refreshed away.
+
+**Can it just mute and hide YouTube ads?**
+Yes. Choose "Mute and cover" in Settings. The page doesn't refresh, and the ad stays silent and hidden until it ends.
+
+**Will I lose my place in the video?**
+You shouldn't. It goes back to where the ad cut in. If a refresh would cost you something, such as a queue or a half-written comment, it only covers the ad.
+
+**Is it safe to install?**
+It asks for one permission, runs on YouTube only, and you can read all of the code. But no store has checked it, and as far as we know nobody outside the project has read it all. YouTube may not like it either: [read this first](#read-this-first).
+
+**Is there a funny ad blocker for YouTube?**
+This isn't an ad blocker, but it has jokes. Six sets of them, and room for your own.
+
+**Does it work on a phone?**
+No. Only on a computer.
+
 ## Read more
 
 - [How it got here](docs/story.md): the whole story, wrong turns included.
@@ -98,6 +127,8 @@ It keeps your settings, your numbers and a log of your last 100 ads, all on your
 It does. [YouTube Ad Punisher](https://github.com/antonpictures/youtube-punisher) refreshes the page too, and it's much better known.
 
 Going by its page on 26 December 2026, it doesn't mention muting the ad at once, covering it, leaving you alone while you type, or Firefox. If you only want the refresh, use that one.
+
+The closest to this one is [Reroll](https://chromewebstore.google.com/detail/edpbcaoflhdemlnhfemnpkoidhdjanmj). Going by its page on 29 December 2026, it mutes and covers the ad too, and it's in the Chrome store. Ads in the middle of a video cost $9 there, once. [We know of a few more](docs/research.md).
 
 ## Build it yourself
 
