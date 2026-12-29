@@ -29,6 +29,8 @@ It checks these in order, and stops at the first failure:
 | Bad data | Also in `tests/stress.test.ts` | Damaged settings or imported files | Data that is valid but silly |
 | Privacy | `tests/privacy.test.ts`, `tests/page-privacy.test.ts` | The usual ways to contact a server, an extra permission, unsafe HTML, a title or link being stored | An address that somebody hides on purpose in the page script |
 | Look and words | `tests/ui-style.test.ts`, `tests/plain-words.test.ts` | Gradients, emoji, hype, "time saved", and lines that sound like a log | Whether it's any good to look at |
+| The papers | `tests/papers.test.ts` | The requirements, the changelog, the front page or the numbers not naming this version, or a different count of ads on the five pages that give it | Any other number, and any other sentence that is out of date |
+| Every screen | A script of our own, which isn't in the public copy, and then somebody looking | A popup that is too tall, words that are cut off, faint or on top of each other | The real toolbar popup, and what a typeface does on your computer |
 | Real browser | `scripts/smoke/` | A real refresh, and landing in the right place | A real ad. Ours is a pretend one |
 | Fresh eyes | A reviewer who didn't write it | What the author took for granted | What only a browser shows |
 | You | "Report a problem" | Everything else | Nothing, but it takes a while |
@@ -112,7 +114,7 @@ It sends us nothing, on purpose, so we have to ask.
 
 ## Making a release
 
-1. Put the new version in `manifest.json`, `package.json` and `package-lock.json`, and write what changed in `CHANGELOG.md`.
+1. Put the new version in `manifest.json`, `package.json` and `package-lock.json`, and write what changed in `CHANGELOG.md`. Read the requirements, the front page and the numbers again. A test fails until they name the new version.
 2. Run `npm run package`. It runs every check first, then makes both zips and `SHA256SUMS.txt` in `release/`.
 3. Load it in a browser, and let it meet a real ad.
 4. Tag the commit `v` and the version, such as `v0.16.0`. Make a release from that tag, with both zips and `SHA256SUMS.txt`.

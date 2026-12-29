@@ -1,6 +1,6 @@
 # Privacy
 
-Last updated on 27 December 2026.
+Last updated on 28 December 2026.
 
 **Nobody Asked collects nothing.** It has no servers, no accounts and no way of counting who uses it. If you're the only one, we'd never know. It sends nothing to anyone.
 

@@ -2,7 +2,7 @@
 
 What Nobody Asked is meant to do, how we know whether it does, and what it will never do.
 
-Written for version 0.16.0, on 26 December 2026. It was put together after the fact, from the decisions and the code, and tidied for reading. Where an old plan and the code disagreed, the code won.
+Up to date for version 0.17.1, on 29 December 2026. The first edition was put together after the fact, for 0.16.0, from the decisions and the code, and tidied for reading. Where an old plan and the code disagreed, the code won.
 
 ## The problem
 
@@ -21,7 +21,7 @@ It isn't for phones, for Safari, or for anyone who wants ads to vanish without a
 
 ## What people want from it
 
-The first three are the owner's own words, tidied up. The rest are our guesses about other people.
+The first three are the owner's own words, tidied up, and so is the one about private windows. A reviewer brought up having several windows open. The rest are our guesses about other people.
 
 | When | I want | Do they get it? |
 |---|---|---|
@@ -30,6 +30,8 @@ The first three are the owner's own words, tidied up. The rest are our guesses a
 | I want to show a friend | A funny picture to send, with no account | Yes |
 | An ad won't go away | A way out | Yes. "Let this one play", or the main switch |
 | I'm watching in full screen | To stay there | Yes. The ad is covered instead |
+| YouTube is open in several windows | One press to mean one ad, and a count that stays right | Yes. Tried with eight windows of pretend YouTube |
+| I'm in a private window | What happens there to stay there | Yes. If your browser lets it in, ads are dodged there, and never counted |
 | I read what it may do | Proof that it isn't spying on me | One permission, open code, and [a list of what it keeps](privacy.md) |
 | I install it | To be done in a few minutes | Not really. It's still a zip and a hidden switch |
 | YouTube changes something | To be told | No. This one is still missing |
@@ -41,8 +43,8 @@ The first three are the owner's own words, tidied up. The rest are our guesses a
 | You don't hear or see the ad | Muted and covered the moment it's spotted | Four real ads were muted within a tenth of a second. The refreshed page can let out a first moment of sound |
 | The ad goes away | The log of real ads | 46 of the 47 ads it refreshed, for one person |
 | You're back where you were | How far off the video lands | Within a second on the real ads we've checked in the middle of a video, and there are few of those |
-| It works for others | Reports from other people | None yet |
-| It stays honest | No claim without a source | A test bans the words "time saved" from the extension |
+| It works for others | Reports from other people | None by 29 December, good or bad |
+| It stays honest | No claim without a source | A test bans the words "time saved" from the extension. Another checks that our count of ads is the same on every page that gives it |
 
 ## What it must do
 
@@ -59,11 +61,15 @@ The first three are the owner's own words, tidied up. The rest are our guesses a
 | Never refresh over a comment, a reply or a chat message you've started | Tested |
 | Cover the ad while you type a search | Tested, and tried on YouTube's own search box with a pretend ad |
 | Cover, and not refresh, wherever a refresh would cost you something: a queue, a shuffled playlist, picture in picture, a live stream you're watching more than a minute late | Tested. In picture in picture the ad is only muted, because nothing can be drawn on top |
-| Let an ad play when you ask | Tested |
-| Offer "Mute and cover", which never refreshes | Working |
+| Let an ad play when you ask, and only that one | Tested, also with ads starting in eight windows at once |
+| Offer "Mute and cover", which never refreshes | Working. It counts the ads it covers, and puts the settings for refreshing out of the way |
+| Dodge ads in a private window if your browser allows it, and never count them | Working. Real ones have been seen going there |
+| Keep your numbers right when several tabs save at once, and keep cleared what you clear | Tested in a real Edge and a real Firefox, with pretend ads |
 | Run in Chrome and in Firefox 140 or newer | Working in Chrome. Tested in a real Firefox, with a pretend ad |
-| Offer six sets of jokes, and let you write your own | Working |
-| Show your numbers, and a picture of them to share | Working |
+| Offer six sets of jokes, and let you write your own or load them from a file | Working. "Save pack" stays in view while you write |
+| Show your numbers, and a picture of them to share | Working. Until the first dodge there's a sample, and it says so (not in "Mute and cover", where nothing is ever dodged) |
+| Make it easy to tell us that something broke | Tested. One button copies a report, and another opens the page to post it on. Nobody had by 29 December |
+| Look right in every state, light or dark, in a wide window or a narrow one | We go through every screen before a release. The real toolbar popup and other people's typefaces can still surprise us |
 
 ## Rules it has to keep
 
@@ -74,7 +80,7 @@ The first three are the owner's own words, tidied up. The rest are our guesses a
 5. **No false claims.** It says "ads not watched", and never "time saved".
 6. **The jokes are about the ad**, never about you.
 
-Rules 1, 2, 3 and 5 have tests of their own.
+Rules 1, 2, 3 and 5 have tests of their own. So does this page: if it doesn't name the version in the code, the tests fail. It once fell behind for nearly three days before anybody noticed.
 
 ## What it won't do
 
@@ -93,6 +99,10 @@ Rules 1, 2, 3 and 5 have tests of their own.
 | Cover while less than half of the video is in view | You're reading the comments, and a refresh would jump to the top | Covering after a scroll of 100 pixels, which was far too little |
 | Keep the limit at 40 | "Until the ad is gone" was the whole idea. Reviewers suggested 10 | Nothing. It's a setting |
 | Light by default | It looks better | Following the browser |
+| Never count ads in a private window | One switch is easier to understand than two | A second switch, for counting them |
+| The receipt first, and "Reset stats" last | You're more likely to want to share it than to throw it away | The other way round |
+| Red for what you came for | The loudest button in the popup used to be the one that lets the ad in | Red for whatever came first |
+| Put away the settings that do nothing | You had to read them to find out that you could skip them | Greying them out |
 
 ## What could go wrong
 
@@ -106,5 +116,8 @@ Rules 1, 2, 3 and 5 have tests of their own.
 
 ## Still open
 
+- Why does the first refresh before a video hardly ever do it? It has worked once in 42. If we knew, the wait might be shorter.
+- How does it do in the middle of a video? We've counted three ads there, and all three went. That's not many.
 - Does the video start again by itself after a refresh in an ordinary Firefox?
+- Does it work on a Mac? It should.
 - How does it get on beside an ad blocker, or with a screen reader?

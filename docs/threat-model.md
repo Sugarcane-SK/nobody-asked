@@ -42,7 +42,7 @@ You don't have to take our word for it. The code is all here to read.
 | Another extension | It works on the same page | They could trip over each other. One that means harm could hold up the counting and the log for a couple of seconds at a time | The dodging doesn't wait for either. We haven't tried it beside an ad blocker |
 | Somebody who sends you a set of jokes | They hide something in the file | At worst, a rude line on your video | It's only ever shown as plain text, and most hidden characters are refused |
 | Somebody who offers you a doctored copy | They change the code and pass it on | Bad. It could read your YouTube page without asking for anything new | Download it from here only, and [check that it's the real one](../SECURITY.md#is-your-copy-the-real-one) |
-| Us | We make a mistake | It depends on the mistake | About 1,600 tests, reviews, and now you |
+| Us | We make a mistake | It depends on the mistake | More than 1,800 tests, reviews, and now you |
 
 ## Promises we keep
 

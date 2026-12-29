@@ -30,6 +30,7 @@ A refresh would cost you something when:
 - You have a queue, or a shuffled playlist.
 - The video is in the miniplayer, or in picture in picture. In picture in picture the ad is only muted, because nothing can be drawn on top.
 - You've paused or gone back in a live stream, and you're more than a minute behind.
+- You're watching a stream on the channel's own page.
 
 The cover says why. For example: "It won't refresh with a queue open. The ad stays hidden until it ends."
 
@@ -58,7 +59,9 @@ The first test version had neither. You installed it and nothing happened, possi
 
 It answers one question, "is it working?", in one sentence. "It's on, with nothing to dodge." or "It's dodging an ad. Second go."
 
-The main switch is at the top. Under it is a single slip, set out like a receipt: that sentence, then your numbers, then "Let the next ad play", which runs out after 30 minutes if no ad comes. The choice of jokes is below the slip.
+The main switch is at the top. Under it is a single slip, set out like a receipt: that sentence, then your numbers, then "Let the next ad play". Press that and it says "One ad gets in", and until when. It runs out after 30 minutes if no ad comes. The choice of jokes is below the slip.
+
+The first time, a red button offers you the demo. While there's an ad, "Let this one play" is a plain one, because letting it in isn't what you came for. If you've only ever covered ads, your number is the ads you covered. Over a private window it tells you nothing about the ads there.
 
 ## Settings
 
@@ -66,11 +69,11 @@ It shows one page at a time, and the menu at the side takes you between them.
 
 | Page | What's in it |
 |---|---|
-| What It Does | The main switch, and the choice between "Refresh" and "Mute and cover". Next come the settings that only matter if it refreshes: full screen, how long to wait and when to give up. Light or dark, a chirp and private windows are at the end |
-| Stats & Sharing | The receipt picture (called "Your Card" there), to copy, share or download. Below that, you choose what goes on it and where to post it, and then come your numbers. Before the first dodge there is a sample receipt |
-| Roasts | This is what the jokes are called there. Six packs of them, and an editor for writing your own |
+| What It Does | The main switch, and the choice between "Refresh" and "Mute and cover". Next come the settings that only matter if it refreshes: full screen, how long to wait and when to give up. With "Mute and cover" on, they're put away. Light or dark, a chirp and private windows are at the end |
+| Stats & Sharing | The receipt picture (called "Your Card" there), to copy, share or download. Below that, you choose what goes on it and where to post it, and then come your numbers. Before the first dodge there is a sample receipt, except in "Mute and cover" |
+| Roasts | This is what the jokes are called there. Six packs of them, and one row that opens an editor for writing your own, or for loading a pack from a file. "Save pack" and "Preview a line" stay in view while you write |
 | Dodge History | Your last 100 ads, told as a diary with a box for each day, or drawn as a chart. No titles, no links |
-| About & Privacy | What it knows about you, what to expect, and "Report a problem" |
+| About & Privacy | What it knows about you, what to expect, "Report a problem", and a button that opens the page to post it on |
 
 ## Why it works this way
 

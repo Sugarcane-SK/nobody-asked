@@ -52,7 +52,7 @@ What to expect
 
 - The icon says ON, and later shows how many ads it has dodged.
 - Not every video has an ad, so it can be quiet for a while. Enjoy it.
-- The page refreshes 3 to 5 seconds after an ad starts, once you've had time to read the joke. Each refresh takes a few seconds, so there's still a short wait.
+- The page refreshes 3 to 5 seconds after an ad starts, once you've had time to read the joke. There's still a wait: in Chrome the video is usually back in ten to fifteen seconds, and we haven't measured it in Firefox.
 - To watch an ad, press "Let this one play" on the cover before the page refreshes. The page doesn't refresh while the keyboard is on that button. You can also choose "Let the next ad play" in the toolbar popup beforehand.
 - In full screen the ad is muted and covered, not refreshed, so you stay in full screen. YouTube's Skip button shows through the cover when there is one. You can change this in Settings, under "In full screen".
 - After a refresh, Firefox may leave the video paused. If it does, press play.
@@ -85,7 +85,7 @@ If something broke, or an ad got through
 
 1. Click the icon, then "Settings", then "About & Privacy".
 2. Press "Copy report" beside "Report a problem". It copies some text with your numbers, your settings, your browser and operating system, and when each of your last ten ads came and what happened to it. It has no video names, no links and nothing about your account.
-3. Read it, then go to github.com/Sugarcane-SK/nobody-asked/issues, press "New issue" and paste it in. You need a free GitHub account for that. Anybody can read that page.
+3. Read it. Then press "Open" beside "Post it on GitHub", and paste it in. (That's github.com/Sugarcane-SK/nobody-asked/issues.) You need a free GitHub account for that. Anybody can read that page.
 
 Does it work well? We'd love to hear that too.
 

@@ -29,10 +29,12 @@
 
 **The day YouTube changes its page.** The ads just play, and nothing on the screen says why. We'd find out from you, which is why "Report a problem" is easy to find.
 
-## What we changed after walking it ourselves
+## What we changed after walking it ourselves, and after others did
 
 - **"Is it on?"** The first version showed nothing after you installed it. Now there's a welcome page, a demo and a badge.
 - **"I couldn't read that."** The jokes went by too fast, so the page waits for you.
 - **"Why is it still covered?"** The cover used to say nothing. Now it gives the reason.
 - **"I only glanced down."** A tiny scroll used to keep the ad covered to its end. These days it takes half of the video.
+- **"It says I've dodged nothing."** That's what you'd have seen if you only covered ads, and it's no use to you. Now you see how many it covered.
+- **"Why is the loudest button the one that lets the ad in?"** It isn't any more.
 - **"There's a light version?"** There always was. Now it's the one you start with, and the dark one is in Settings.

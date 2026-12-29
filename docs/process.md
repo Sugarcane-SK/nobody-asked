@@ -9,10 +9,11 @@ Every change goes through the same steps. If a step can't be done, the report sa
 | 3. Plan | It's written down: what changes, what could go wrong, how it'll be checked. The owner, whose idea all this was, has said yes |
 | 4. Test first | A test fails, and for the right reason |
 | 5. Build | The smallest change that makes it pass |
-| 6. Review | A reviewer who didn't write it has read it. So far that has been another AI |
+| 6. Review | Somebody who didn't write it has read it, and tried to break it. So far that has been another AI. Bigger fixes that come out of it get looked at again, because a fix can break something too |
 | 7. Safety | Anything that touches typed words, files, storage or YouTube's page gets a closer look |
-| 8. Check | All the tests pass, then a real browser |
-| 9. Report | What was checked, what wasn't, and which ads were only pretend |
+| 8. Check | All the tests pass, then a real browser. If it can be seen, somebody has looked at every screen, in every state, light and dark |
+| 9. Papers | Whatever we've written about it is still true. A test knows if some of them name an old version. The rest is reading |
+| 10. Report | What was checked, what wasn't, which ads were only pretend, and every fault we know of and left |
 
 A typo can skip the plan.
 

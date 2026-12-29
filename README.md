@@ -28,7 +28,7 @@ And a word for the people who make the videos. Those ads are part of how they ge
 
 1. Download the zip for your browser from the [releases page](https://github.com/Sugarcane-SK/nobody-asked/releases). The one with "firefox" in its name is for Firefox.
 2. Move it somewhere you'll keep, such as Documents, and unzip it there.
-3. Open `HOW-TO-INSTALL.txt` inside, and carry on from step 3. The same guide is here for [Chrome](docs/install-chrome.md) and for [Firefox](docs/install-firefox.md).
+3. Open `HOW-TO-INSTALL.txt` inside, and carry on from step 3. The guide is here too, for [Chrome](docs/install-chrome.md) and for [Firefox](docs/install-firefox.md).
 
 It isn't in the Chrome or Firefox store. In Chrome, that means switching on something called Developer mode. In Firefox, it's gone each time you close the browser, and you'll have to load it again.
 

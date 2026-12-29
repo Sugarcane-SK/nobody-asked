@@ -108,7 +108,7 @@ It works for one person, in Chrome. From 20 to 28 December it refreshed 47 ads a
 
 It hasn't met your computer yet. If you try it, [tell us what you saw](https://github.com/Sugarcane-SK/nobody-asked/issues). That's worth more than another twenty reviewers.
 
-## In figures
+## In figures, when 0.16.0 came out
 
 | What | How many |
 |---|---|
