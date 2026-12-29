@@ -2,7 +2,7 @@
 
 [The flow](user-flow.md) tells you what happens. This page is about how it might feel, and where it could go wrong.
 
-**A warning first.** One person has used this so far. Whatever is marked "seen" happened to them, except the install. The feelings are our best guesses, and we'd be glad to be corrected.
+**A warning first.** This page rests on one person's use. Whatever is marked "seen" happened to them, except the install. The feelings are our best guesses, and we'd be glad to be corrected.
 
 ## The road
 

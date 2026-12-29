@@ -54,7 +54,8 @@ In one of those Firefox runs, YouTube asked the test browser to prove it wasn't 
 ## What we haven't measured
 
 - Anybody else's computer.
-- A Mac, Linux, Opera or Brave.
+- A Mac. It has been tested there, in Chrome, but we have no numbers.
+- Linux, Opera or Brave.
 - An ordinary Firefox. Our test switches off its rule against videos that start by themselves, so your video may wait for a click after a refresh.
 - Live streams.
 - More than a couple of ads after the end of a video.

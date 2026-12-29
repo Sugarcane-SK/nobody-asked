@@ -4,9 +4,8 @@ No dates and no promises. This is a weekend project that got out of hand.
 
 ## First
 
-- **Hear from other people.** Everything so far rests on one person. Until that changes, new features are guesswork.
+- **Hear from other people.** Every number so far comes from one person. Until that changes, new features are guesswork.
 - **Count more ads in the middle of a video.** Three so far, and all three went. We'd like a few dozen.
-- **Try a Mac.** It should work there. Nobody has told us.
 - **Try an ordinary Firefox.** We need to know whether the video starts again by itself after a refresh.
 - **Have a real screen reader read the cover**, with somebody who uses one every day.
 

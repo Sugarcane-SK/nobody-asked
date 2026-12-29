@@ -106,7 +106,7 @@ The content script restarts on every hard reload, so the state must be read back
   - There's a first moment of sound after a reload.
   - In Shorts an ad can only be covered, and we've never seen a real one there.
   - In a live stream watched from behind, an ad is only covered.
-- **The evidence is thin.** One person has used it. The real-page check uses a pretend ad. The reviewers so far were AI models.
+- **The evidence is thin.** All the numbers come from one person. The real-page check uses a pretend ad. The reviewers so far were AI models.
 
 ## What this taught us
 

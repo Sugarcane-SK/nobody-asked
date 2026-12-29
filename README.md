@@ -50,7 +50,7 @@ Stuck? The full guides are here, for [Chrome](docs/install-chrome.md) and for [F
 
 ## Does it work?
 
-For one person, so far. These are real ads in an ordinary Chrome, from 20 to 28 December 2026, on versions 0.14.2 to 0.17.1.
+These are one person's real ads, in an ordinary Chrome, from 20 to 28 December 2026, on versions 0.14.2 to 0.17.1. It has been tested in Chrome on a Mac too, but we have no numbers from there.
 
 | What | How many |
 |---|---|

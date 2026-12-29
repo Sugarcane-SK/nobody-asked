@@ -2,7 +2,7 @@
 
 ## The most useful thing
 
-Try it, and tell us what you saw. So far it has only met one person's ads.
+Try it, and tell us what you saw. So far, all our numbers come from one person's ads.
 
 1. In Settings, open "About & Privacy" and press "Copy report" beside "Report a problem".
 2. Read what it copied.

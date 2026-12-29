@@ -14,7 +14,7 @@ Nobody Asked does the refreshing for you, and mutes and covers the ad while it's
 
 ## Who it's for
 
-- **First, the person who asked for it.** It began as one person's daily annoyance, and that person is still the whole sample.
+- **First, the person who asked for it.** It began as one person's daily annoyance, and all the numbers still come from that person.
 - **Next, people who already refresh by hand** and would rather not install an ad blocker or pay for Premium. We think they exist, but we haven't checked.
 
 It isn't for phones, for Safari, or for anyone who wants ads to vanish without a wait. [Is it for you?](is-it-for-you.md) says so too.
@@ -43,7 +43,7 @@ The first three are the owner's own words, tidied up, and so is the one about pr
 | You don't hear or see the ad | Muted and covered the moment it's spotted | Four real ads were muted within a tenth of a second. The refreshed page can let out a first moment of sound |
 | The ad goes away | The log of real ads | 46 of the 47 ads it refreshed, for one person |
 | You're back where you were | How far off the video lands | Within a second on the real ads we've checked in the middle of a video, and there are few of those |
-| It works for others | Reports from other people | None about ads by 29 December, good or bad. One about installing: an AI sent somebody to the wrong folder |
+| It works for others | Reports from other people | Tested on a Mac, in Chrome. No written reports about ads by 29 December, good or bad. One about installing: an AI sent somebody to the wrong folder |
 | It stays honest | No claim without a source | A test bans the words "time saved" from the extension. Another checks that our count of ads is the same on every page that gives it |
 
 ## What it must do
@@ -121,6 +121,5 @@ Rules 1, 2, 3 and 5 have tests of their own. So does this page: if it doesn't na
 - Why does the first refresh before a video hardly ever do it? It has worked once in 42. If we knew, the wait might be shorter.
 - How does it do in the middle of a video? We've counted three ads there, and all three went. That's not many.
 - Does the video start again by itself after a refresh in an ordinary Firefox?
-- Does it work on a Mac? It should.
 - How does installing go for somebody who has never seen this? We know of one try, from a distance.
 - How does it get on beside an ad blocker, or with a screen reader?
