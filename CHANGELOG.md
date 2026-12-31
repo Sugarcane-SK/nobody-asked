@@ -81,7 +81,7 @@ What's different:
 - **Red is for what you came for.** In the popup, the loudest button during an ad used to be the one that lets the ad in. It's a plain one now.
 - **Settings that don't apply are gone.** With "Mute and cover" on, the refresh settings are put away until you want them back.
 - **If you only cover ads, you see how many you covered**, not how many you didn't dodge.
-- **Your own jokes:** loading a pack from a file is at the top now, and there's no number box that only took a zero.
+- **Your own jokes:** Loading a pack from a file is at the top now, and there's no number box that only took a zero.
 - **The welcome page says what happens in full screen.** So does the wait: your video is usually back in ten to fifteen seconds.
 - **Reporting a problem** has a button that takes you there.
 
@@ -92,7 +92,7 @@ What was wrong:
 - **The welcome page went on about the old mode** after you'd changed it in Settings.
 - **"Talked to the cover" in the chart** made people think. It says "Covered until it ended".
 - **Two Settings tabs, changed in the same instant,** could end up showing different things. The same went for resetting your numbers just as an ad was being counted, and for typing while a pack was being saved.
-- **Smaller things:** a comma in numbers from a thousand up, a very long word cut off at the edge of the cover, a demo button that was hard to read, a logo slightly out of line, "Today" that stayed today after midnight, and three jokes that were too long for the popup.
+- **Smaller things:** A comma in numbers from a thousand up, a very long word cut off at the edge of the cover, a demo button that was hard to read, a logo slightly out of line, "Today" that stayed today after midnight, and three jokes that were too long for the popup.
 
 How ads are spotted, muted and refreshed hasn't changed.
 

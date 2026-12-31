@@ -1,6 +1,6 @@
 // The papers must not fall behind the code without anybody noticing. The requirements did, from 26 to 29 December 2026: they still
 // described 0.16.0 when 0.17.1 was out.
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -52,6 +52,13 @@ describe('the pages, read by somebody from outside', () => {
     expect(paper('README.md')).toMatch(/!\[A sample receipt[^\]]*\]\(docs\/pictures\/receipt-sample\.png\) .{0,40}made up/i);
     expect(existsSync(join(ROOT, 'docs', 'pictures', 'receipt-sample.png'))).toBe(true);
   });
+});
+
+// Owner, 31 December 2026: "sentences start with caps"
+it('after a bold name and its colon, the sentence starts with a capital', () => {
+  const pages = (dir: string): string[] => readdirSync(dir).filter((f) => !/^(node_modules|\.git)$/.test(f)).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? pages(join(dir, f)) : f.endsWith('.md') ? [join(dir, f)] : []));
+  const small = [...pages(ROOT), 'docs/install-chrome.md', 'docs/install-firefox.md', 'docs/test-by-hand.md', 'docs/harness.md'].flatMap((f) => [...readFileSync(f, 'utf8').matchAll(/\*\*[^*\n]+:\*\* ?[a-z].{0,40}/g)].map((m) => `${f}: ${m[0]}`));
+  expect(small).toEqual([]);
 });
 
 // People and AIs skim the top of the front page

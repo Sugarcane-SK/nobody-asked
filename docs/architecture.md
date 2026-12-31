@@ -22,8 +22,8 @@ The short version: one part decides, one part acts, and only one file knows what
 
 There are two main stores. [Privacy](privacy.md) has the full list of what's kept.
 
-- **Tab `sessionStorage`:** the engine's working state (video id included), the mute note, and when the tab was last in front.
-- **Extension storage:** settings, stats, history, when those two were last cleared, and popup flags. The history records built in `index.ts` carry no id, title or link.
+- **Tab `sessionStorage`:** The engine's working state (video id included), the mute note, and when the tab was last in front.
+- **Extension storage:** Settings, stats, history, when those two were last cleared, and popup flags. The history records built in `index.ts` carry no id, title or link.
 
 The popup and the page talk through extension storage. There's one exception: a page sends the background script a message to ask whether its ad may have the press of "Let the next ad play". Several windows can want it at the same moment, and storage can't settle that. The locks that tabs share can't either, because a private window doesn't see them (we tried, in Edge).
 
@@ -83,9 +83,9 @@ Not drawn:
 The content script restarts on every hard reload, so the state must be read back from storage.
 
 - **Kept** (`sessionStorage`, key `nobody-asked:run:v1`): `videoId`, `phase`, `kind`, `reloads`, `episodeStart`, `lastGoodTime`, `seen`, `mainDuration`, `live`, `resumeTarget`, `refreshAt`, `awaitingSince`, `adSeconds`, `holdForAd`, `unsettled`, `gaveUp`, `finishAt`, `landed`, `quiet`, `again`, `waitMs`, `backAt`, `streak`.
-- **Reset by `parseState`:** everything that describes what was just observed (`calmSince`, `stalledSince`, `sawPlaying`, `arrived`, `seekTarget`, the `stale*` and `grow*` fields, `held`, `why`, `from`). The code calls these meaningless across a reload.
-- **Trusted only after our own refresh:** phase `awaiting`, `letting-play` with `holdForAd`, `dodging` or `covering` with `reloads > 0` (or with `gaveUp`), and only while `landed` is false. On any other page the runner starts clean and keeps only the video id, its length and `live`. A stale position could throw the viewer back.
-- **Dropped by age:** an episode older than `MAX_EPISODE_AGE_MS` (10 minutes since its latest refresh) is dropped and the audio is restored.
+- **Reset by `parseState`:** Everything that describes what was just observed (`calmSince`, `stalledSince`, `sawPlaying`, `arrived`, `seekTarget`, the `stale*` and `grow*` fields, `held`, `why`, `from`). The code calls these meaningless across a reload.
+- **Trusted only after our own refresh:** Phase `awaiting`, `letting-play` with `holdForAd`, `dodging` or `covering` with `reloads > 0` (or with `gaveUp`), and only while `landed` is false. On any other page the runner starts clean and keeps only the video id, its length and `live`. A stale position could throw the viewer back.
+- **Dropped by age:** An episode older than `MAX_EPISODE_AGE_MS` (10 minutes since its latest refresh) is dropped and the audio is restored.
 - **Checked for range:** `reloads` must be a whole number from 0 to 40 (or `maxReloads`, if that is higher), because the page can write to this storage too. A count above the limit is treated as having reached it.
 - **The mute note** (`MUTE_KEY`): the viewer's own mute state before we muted. The page that finds the ad gone is not the page that muted, so the note must cross the reload. It lasts 60 minutes.
 

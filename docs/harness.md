@@ -35,7 +35,7 @@ It checks these in order, and stops at the first failure:
 | Fresh eyes | A reviewer who didn't write it | What the author took for granted | What only a browser shows |
 | You | "Report a problem" | Everything else | Nothing, but it takes a while |
 
-**One rule for new tests:** break the code on purpose, once, and watch the test fail. A test that can't fail proves nothing. We've caught weak ones this way.
+**One rule for new tests:** Break the code on purpose, once, and watch the test fail. A test that can't fail proves nothing. We've caught weak ones this way.
 
 ## On a real page, in Chrome
 
