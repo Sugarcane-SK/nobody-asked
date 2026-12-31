@@ -52,6 +52,11 @@ describe('the pages, read by somebody from outside', () => {
     expect(paper('README.md')).toMatch(/!\[A sample receipt[^\]]*\]\(docs\/pictures\/receipt-sample\.png\) .{0,40}made up/i);
     expect(existsSync(join(ROOT, 'docs', 'pictures', 'receipt-sample.png'))).toBe(true);
   });
+
+  it('the picture of the video coming back is there, described, and called an example', () => {
+    expect(paper('README.md')).toMatch(/!\[The video, back[^\]]*An example\. It can take longer\.[^\]]*\]\(docs\/pictures\/back\.png\) The video is a drawing/);
+    expect(existsSync(join(ROOT, 'docs', 'pictures', 'back.png'))).toBe(true);
+  });
 });
 
 // Owner, 31 December 2026: "sentences start with caps"

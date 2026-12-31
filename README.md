@@ -66,6 +66,10 @@ It spares you the ad, not the wait. Three times it took longer than the ad would
 
 **This version, 0.17.6, deals with ads exactly as 0.17.4 did. Both are new, and we have no numbers for them yet.** They refresh ads in the same way as 0.17.1 did, and 0.17.1 has met three of them. All three played before a video, and all three went after two refreshes, with the video back in about 10 seconds. Earlier that night, a version just before it was seen dodging ads in the middle of a video too, but in a private window, where nothing is counted. [All the numbers](docs/measurements.md) are here, along with what we haven't measured.
 
+![The video, back after an ad. At the top of it, a small dark slip: "Gone. Like it never happened. Gone in 10 seconds, after two refreshes." Above the video: "It's gone, and you're back where you were. An example. It can take longer."](docs/pictures/back.png)
+
+The video is a drawing. The slip on it is what you'd see.
+
 You also get a receipt.
 
 ![A sample receipt. Ad time not watched, 25 minutes and 10 seconds or more. Refreshes spent, 82. Longest argument, 9. Times surrendered, 0. Owed to advertisers, $0.00. On a red stub: 36 ads dodged](docs/pictures/receipt-sample.png)
