@@ -28,6 +28,8 @@ So we ask for reviews, and then open a real browser anyway.
 | 28 December | The same one, on how it looks, and then three of our own: a designer, a reader of the code, and one who only tried to break it | The receipt was too far down. A double click that did two things, a popup that was too tall, and about 25 smaller ones |
 | 28 December | Somebody who only wanted to install it, and the AI they asked | The zip had the extension two folders too deep |
 | 29 December | The same AI from outside, on these pages | Our list of things to try told you to switch the extension off, and never on again. Going through it ourselves, we found five more places like that |
+| 31 December | Three of our own, told to break 0.17.3, and then more on the fixes | About 20 small faults, and ten more in the fixes. The worst got past them all: some live streams stayed silent after a refresh. Only trying it in a real Firefox showed that |
+| 31 December | The one from outside, on how 0.17.5 looks, and then one of our own on the fixes | On a small player a long joke pushed the instructions off the cover, and our button ran through the words. Our first fix could have squeezed the cover into a thin strip |
 
 ## Our favourites
 
