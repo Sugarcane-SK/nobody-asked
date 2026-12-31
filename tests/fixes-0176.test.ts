@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 //
 // 0.17.6: nothing on the cover lies on anything else, or goes missing. Found by an outside reviewer (two player widths), then at
-// every size with combinations/cover.mjs, which measures the real layout. jsdom has none: these keep the rules from being lost.
+// every size in a real browser, which measures the real layout. jsdom has none: these keep the rules from being lost.
 // On 0.17.5 all of them fail but the two about staying in the middle.
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';

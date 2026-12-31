@@ -405,7 +405,7 @@ describe('a very small player', () => {
   //.
   it('has its own, smaller sizes', () => {
     const css = readFileSync('src/content/overlay.ts', 'utf8');
-    // since 0.17.6 the letters shrink with the player instead of at one width, and combinations/cover.mjs measures every size
+    // since 0.17.6 the letters shrink with the player instead of at one width, and every size is measured in a real browser
     expect(css).toMatch(/\.wrap\.cover \.card\[data-long\] \.line \{ font-size: clamp\(11px, /);
     expect(css).toMatch(/@container \(max-width: 395px\) or \(max-height: 225px\) \{\n[^@]*\.meta \{ font-size: 11px/);
   });

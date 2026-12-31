@@ -81,7 +81,7 @@ body { background: var(--bg); color: var(--text); font: 14px/20px system-ui, -ap
    works, the total at full size, a torn-off rule, the smaller figures, and the one thing to press. */
 .slip { padding: 0 16px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; }
 .ledger, .empty-tip { padding: 8px 0; }
-/* Chrome cuts a popup off at 600 px, whatever it has to say. combinations/look.mjs measures it, with every joke and wider letters */
+/* Chrome cuts a popup off at 600 px, whatever it has to say. It is measured in a real browser, with every joke and wider letters */
 .row { display: flex; align-items: baseline; gap: 8px; font-size: 14px; line-height: 28px; }
 .row span { color: var(--text-2); white-space: nowrap; }
 .row .leader { flex: 1; min-width: 16px; border-bottom: 2px dotted var(--line-strong); transform: translateY(-3px); }

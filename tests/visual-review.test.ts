@@ -179,7 +179,7 @@ describe('popup: red is for the thing you came for', () => {
 });
 
 // Found by ourselves the same day: Chrome cuts a popup off at 600 px, and nine of its states were taller. The heights are
-// measured in a real browser by combinations/look.mjs; this keeps what made them fit.
+// measured in a real browser; this keeps what made them fit.
 describe('the popup fits in the 600 px that Chrome gives it', () => {
   it('an armed button says it in one line, with the longest time of day too', () => {
     const label = popupView(DEFAULT_SETTINGS, { ...EMPTY_STATS, dodged: 3 }, null, true, 1000, true, '12:22 AM').skipNext.label;

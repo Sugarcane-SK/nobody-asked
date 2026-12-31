@@ -44,7 +44,7 @@ const CSS = `
 }
 .wrap.on { opacity: 1; visibility: visible; }
 /* Four rows: logo, joke, message, button. Each has a place of its own, so none can lie on another, whatever is written in
-   it (they did, 2026-12-31: combinations/cover.mjs). The outer two are equally tall while there is room: the joke is in the middle. */
+   it (they did, 2026-12-31, measured at every size). The outer two are equally tall while there is room: the joke is in the middle. */
 .wrap.cover {
   display: grid; grid-template: minmax(min-content, 1fr) auto auto minmax(min-content, 1fr) / 100%; justify-items: center;
   box-sizing: border-box; padding: clamp(5px, 5cqh, 52px) 0; background: #08080c; pointer-events: auto; transition: none;

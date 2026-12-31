@@ -2,6 +2,15 @@
 
 The newest is at the top. Everything before 0.16.0 was private: one person used it, and it changed several times a day. It's here for anyone who enjoys watching a thing go wrong in small steps. The longer story is in [docs/story.md](docs/story.md).
 
+## 0.17.7, 1 January 2027
+
+The demo on the welcome page. When the pretend ad had gone, your video was a black box. So was the ad, and you could hardly tell that anything had happened.
+
+- **Your video is a tent in the mountains now.** We drew it ourselves, so nobody's work is in it.
+- **It only says that it's back once the ad has gone.** It used to say so while the slip above it was still asking.
+
+Nothing has changed in how it deals with an ad. If you've seen the welcome page already, there's no hurry.
+
 ## 0.17.6, 31 December 2026
 
 The cover on small players. Our outside AI reviewer sent two pictures: a long joke of one's own took away "Press K to start it" at 300 pixels wide, and at 396 the button's edge ran through the words above it. So we measured the cover at every size, with every message, and found more of the same.

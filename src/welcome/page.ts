@@ -7,6 +7,7 @@ import type { RoastPack } from '../core/roasts';
 import { DEFAULT_SETTINGS, parseCustomPack, parseSettings, resolvePack, type Settings } from '../core/settings';
 import { KEYS, type KeyValueStore } from '../core/storage';
 import { showTheme } from '../ui/theme';
+import { drawScene } from './scene';
 
 export interface WelcomeDeps {
   /** null when chrome.storage is unavailable: the demo then uses the default pack. */
@@ -95,11 +96,13 @@ function drawWelcome(doc: Document, root: HTMLElement, deps: WelcomeDeps, chosen
     el(doc, 'small', {}, 'A pretend ad'),
     'Premium sparkling water for people who are busy being targeted',
   );
-  const fakeVideo = el(doc, 'div', { class: 'fake-video', hidden: '' }, coverMode ? 'Your video, carrying on' : 'Your video, back where it was');
+  const caption = el(doc, 'span');
+  const fakeVideo = el(doc, 'div', { class: 'fake-video', hidden: '' }, drawScene(doc), caption);
   /** After the pretend reload the pretend ad is gone, so the stage must not still show it. */
-  const showAd = (on: boolean): void => {
+  const showAd = (on: boolean, words = ''): void => {
     fakeAd.hidden = !on;
     fakeVideo.hidden = on;
+    caption.textContent = words;
   };
   const stage = el(
     doc,
@@ -171,7 +174,7 @@ function drawWelcome(doc: Document, root: HTMLElement, deps: WelcomeDeps, chosen
       timers.push(
         setTimeout(() => lightUp(2), DEMO_STEP_MS),
         setTimeout(() => {
-          showAd(false);
+          showAd(false, 'Your video, carrying on');
           overlay?.hide();
           stopDemo();
           say('The ad ended by itself. The cover lifts and the sound comes back.');
@@ -183,11 +186,12 @@ function drawWelcome(doc: Document, root: HTMLElement, deps: WelcomeDeps, chosen
     }
     timers.push(
       setTimeout(() => {
-        showAd(false);
+        showAd(false, 'Your video'); // whether it's back is what the slip is asking
         overlay?.checking(1);
         lightUp(2);
       }, DEMO_STEP_MS),
       setTimeout(() => {
+        showAd(false, 'Your video, back where it was');
         overlay?.cleared(1, 12_000);
         say('That was the quick version. A real one usually takes ten to fifteen seconds.');
         lightUp(3);
