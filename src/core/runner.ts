@@ -48,6 +48,8 @@ export interface RunnerDeps {
   now?: () => number;
   /** Called for every effect, before it is carried out (logging, overlay, stats). */
   onEffect?: (effect: Effect) => void;
+  /** This page is a copy of a tab that is still open: what it brought along is that one's to finish and to count. */
+  copied?: boolean;
   /** Has the user asked to leave the next ad alone (a one-shot the caller owns)? 'ask': see Sample.skip. */
   skipNext?: () => boolean | 'ask';
 }
@@ -56,6 +58,8 @@ export interface Runner {
   tick(): void;
   letItPlay(): void;
   reset(): void;
+  /** Brought back whole by the Back button. Has another page of this tab counted the ad meanwhile, then it starts afresh here. */
+  back(): void;
   /** Switched back on: forget what was remembered and leave an ad already on screen alone. */
   wake(): void;
   getState(): EpisodeState;
@@ -74,7 +78,7 @@ export const POSITION_WRITE_EVERY_MS = 5_000;
  * the point its growth is measured from.
  */
 const signature = (s: EpisodeState): string =>
-  serializeState({ ...s, lastGoodTime: 0, lastGoodAt: 0, mainDuration: null, growLen: null, growAt: 0, lenAt: 0, calmStartTime: null });
+  serializeState({ ...s, lastGoodTime: 0, lastGoodAt: 0, mainDuration: null, growLen: null, growAt: 0, lenAt: 0, edge: null, edgeHere: false, edgeSaid: null, calmStartTime: null });
 
 /**
  * After a refresh is issued the old document keeps running until the new one commits, and it still
@@ -85,6 +89,8 @@ const signature = (s: EpisodeState): string =>
  */
 export const NAVIGATION_GRACE_MS = 60_000;
 export const GRACE_NO_AD_MS = 20_000;
+/** YouTube's ad marker can blink: one look without it does not mean that the ad is over on the old page, two do. */
+const BLINK_MS = 100;
 
 export function createRunner(deps: RunnerDeps): Runner {
   const { player, store } = deps;
@@ -103,6 +109,7 @@ export function createRunner(deps: RunnerDeps): Runner {
   // reload in progress, it is a leftover: start clean instead of resuming it.
   // Age counts from the latest refresh, not the episode's start: a long fight on a slow connection
   // is still a live episode as long as it keeps refreshing.
+  // (One from a time still to come is not: the clock may have been set back while our own refresh was on its way.)
   if (state.phase !== 'idle' && now() - Math.max(state.episodeStart, state.awaitingSince) > MAX_EPISODE_AGE_MS) {
     state = freshState(null);
     // The abandoned episode may have muted the page; nothing else will ever undo that.
@@ -134,15 +141,17 @@ export function createRunner(deps: RunnerDeps): Runner {
   if ((state.phase === 'dodging' || state.phase === 'covering') && ownRefresh) state = { ...state, phase: 'awaiting' };
   // The waiting starts here, however long this page took to come.
   if (ownRefresh) state = { ...state, awaitingSince: now() };
+  // A stream is only refreshed at its live edge, and that is where the new page starts.
+  if (ownRefresh && state.edge !== null) state = { ...state, edge: { time: Math.max(1, state.lastGoodTime), at: now() } };
   let arriving = ownRefresh;
   if (!ownRefresh) {
-    first = leftEpisode(state, now());
+    if (deps.copied !== true) first = leftEpisode(state, now());
     // An ad the page before had muted (dodging, or covering) is not this page's: give the sound back.
     // The same when the page before ended idle: its wait may have run out on a page with no video
     // yet, where the un-mute could only be put off, and that page is gone. This does nothing unless
     // the tab still carries a mute of ours. (A leftover episode has already asked, just above.)
     if (state.phase !== 'idle' || stored?.phase === 'idle') player.restoreAudio();
-    const clean = { ...freshState(state.videoId), mainDuration: state.mainDuration, live: state.live };
+    const clean = { ...freshState(state.videoId), mainDuration: state.mainDuration, live: state.live, stuck: state.stuck };
     if (serializeState(clean) !== serializeState(state)) store.save(serializeState(clean));
     state = clean;
   }
@@ -150,6 +159,7 @@ export function createRunner(deps: RunnerDeps): Runner {
   let lastSignature = signature(state);
   let lastWriteAt = 0;
   let navigatingUntil: number | null = null;
+  let goneSince: number | null = null; // on that old page: no ad to be seen since
 
   function apply(result: StepResult): void {
     state = result.state;
@@ -236,9 +246,10 @@ export function createRunner(deps: RunnerDeps): Runner {
         // the clock was set back: the wait is never longer than the grace itself
         if (navigatingUntil - t > NAVIGATION_GRACE_MS) navigatingUntil = t + NAVIGATION_GRACE_MS;
         // This page is already on its way out, unless the viewer has gone to another video in it meanwhile.
-        const until = seen.adShowing ? navigatingUntil : navigatingUntil - NAVIGATION_GRACE_MS + GRACE_NO_AD_MS;
+        goneSince = seen.adShowing ? null : Math.min(goneSince ?? t, t);
+        const until = goneSince === null || t - goneSince < BLINK_MS ? navigatingUntil : navigatingUntil - NAVIGATION_GRACE_MS + GRACE_NO_AD_MS;
         if (t < until && (seen.videoId === null || seen.videoId === state.videoId)) return;
-        navigatingUntil = null;
+        navigatingUntil = goneSince = null;
         // The new page never came and the ad ran out on this one: it was over first, not dodged.
         if (!seen.adShowing && state.phase === 'awaiting' && !state.gaveUp && seen.videoId === state.videoId) state = { ...state, phase: 'dodging', refreshAt: t + state.waitMs };
       }
@@ -250,6 +261,12 @@ export function createRunner(deps: RunnerDeps): Runner {
     },
     letItPlay: () => apply(letItPlayStep(state)),
     reset: () => apply(resetEpisode(state, now())),
+    back() {
+      if (state.phase === 'idle' || store.load() === lastSaved) return;
+      navigatingUntil = null;
+      const { state: idle, effects } = resetEpisode(state, now());
+      apply({ state: idle, effects: effects.filter((e) => e.type !== 'left') });
+    },
     wake() {
       navigatingUntil = null;
       const woken = wakeState(player.read(now()));

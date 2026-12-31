@@ -25,7 +25,7 @@ It checks these in order, and stops at the first failure:
 |---|---|---|---|
 | Unit tests | `tests/*.test.ts` | A wrong rule in one part | Parts that don't talk to each other |
 | Page script tests | `tests/content.test.ts` | A popup or settings message that never reaches the engine | How the real YouTube behaves |
-| Stress test | `tests/stress.test.ts` | Timing faults across refreshes, in 1,500 random sessions | Anything our pretend YouTube doesn't do |
+| Stress test | `tests/stress.test.ts`, and two more like it that run beside it | Timing faults across refreshes, in 1,500 random sessions | Anything our pretend YouTube doesn't do |
 | Bad data | Also in `tests/stress.test.ts` | Damaged settings or imported files | Data that is valid but silly |
 | Privacy | `tests/privacy.test.ts`, `tests/page-privacy.test.ts` | The usual ways to contact a server, an extra permission, unsafe HTML, a title or link being stored | An address that somebody hides on purpose in the page script |
 | Look and words | `tests/ui-style.test.ts`, `tests/plain-words.test.ts` | Gradients, emoji, hype, "time saved", and lines that sound like a log | Whether it's any good to look at |

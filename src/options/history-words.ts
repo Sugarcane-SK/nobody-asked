@@ -4,7 +4,7 @@
 import { BECAUSE } from '../core/cover-reason';
 import { MAX_EPISODES, type EpisodeRecord, type Summary } from '../core/history';
 import { spokenTime } from '../core/stats';
-import { inWords, ordinal, refreshes } from '../core/words';
+import { alike, ordinal, refreshes } from '../core/words';
 
 export interface HistoryWords {
   /** The big number. */
@@ -32,11 +32,15 @@ export function historyWords(sum: Summary, log: readonly EpisodeRecord[]): Histo
     const verb = log.some((e) => e.reloads > 0) ? "hasn't dodged" : "hasn't tried to dodge";
     return words(`It ${verb} ${episodes === 1 ? 'it' : 'any of them'}.`);
   }
-  const gotRidOf = (n: string): string =>
+  const num = alike(attempts, cleared, cutShort);
+  const other = attempts - cleared - cutShort;
+  const gone = cleared === 0 ? 'none' : num(cleared);
+  // (with some gone and some cut short, the ones that are neither would go unmentioned)
+  const gotRid =
     cutShort > 0
-      ? `It tried to dodge ${inWords(attempts)}. It got rid of ${n}, and ${inWords(cutShort)} ${cutShort === 1 ? 'was' : 'were'} cut short.`
-      : `It tried to dodge ${inWords(attempts)} and got rid of ${n}.`;
-  if (cleared === 0) return words(episodes === 1 ? "It tried to dodge it, and it didn't work." : gotRidOf('none'));
+      ? `It tried to dodge ${num(attempts)}. It got rid of ${gone}, and ${num(cutShort)} ${cutShort === 1 ? 'was' : 'were'} cut short.${cleared > 0 && other > 0 ? ` Nothing came of the other ${num(other)}.` : ''}`
+      : `It tried to dodge ${num(attempts)} and got rid of ${gone}.`;
+  if (cleared === 0) return words(episodes === 1 ? "It tried to dodge it, and it didn't work." : gotRid);
 
   const all = cleared === attempts;
   const result =
@@ -46,7 +50,7 @@ export function historyWords(sum: Summary, log: readonly EpisodeRecord[]): Histo
         ? "It tried to dodge one of them, and that one's gone."
         : all
           ? 'Every one it tried to dodge is gone.'
-          : gotRidOf(inWords(cleared));
+          : gotRid;
   const lead = cleared === 1 ? (all ? 'That took' : cutShort > 0 ? 'The dodge took' : 'That one took') : all ? 'That usually takes' : 'A dodge usually takes';
   const main = medianSeconds === null ? result : `${result} ${lead} ${spokenTime(medianSeconds)}.`;
 

@@ -11,7 +11,7 @@ Already have it? Don't install it again. Go to "Updating to a newer version", ne
 Before you start
 ----------------
 
-- You need a computer (Windows, Mac or Linux) with Firefox 140 or newer. It doesn't work on phones. To check, open the Firefox menu, then Help, then About Firefox.
+- You need a computer (Windows, Mac or Linux) with Firefox 142 or newer. It doesn't work on phones. To check, open the Firefox menu, then Help, then About Firefox.
 - If you use an ad blocker, Brave or YouTube Premium, you'll see no ads, so there's nothing for it to do. It won't take it personally.
 - It deals with ads that play in the video itself on youtube.com. Banners, sponsored tiles, videos on other sites, YouTube Music and sponsor messages inside a video are left alone.
 - YouTube's help pages say that blocking ads goes against its terms, and that it may stop videos from playing for people who keep doing it. Its terms also let it suspend an account for a serious or repeated breach. We don't know whether YouTube counts this as ad blocking. Only use it if you're comfortable with that.

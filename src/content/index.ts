@@ -4,7 +4,7 @@
 import { createRunner, type Runner, type StatePort } from '../core/runner';
 import type { CoverReason } from '../core/cover-reason';
 import { parseSeen, withSeen } from '../core/roasts';
-import { DEFAULT_CONFIG, type Config, type Effect } from '../core/state-machine';
+import { DEFAULT_CONFIG, type Config, type Earlier, type Effect } from '../core/state-machine';
 import {
   DEFAULT_SETTINGS,
   parseCustomPack,
@@ -134,7 +134,8 @@ async function start(): Promise<void> {
     if (keeps()) updateKey(KEYS.stats, parseStats, update, statsSince);
   };
   // the same ad, back after a "dodged", then played after all: the earlier dodge is taken back
-  const undo = (effect: { again?: boolean; adSeconds: number | null }, s: Stats): Stats => (effect.again ? recordUndodged(s, effect.adSeconds) : s);
+  const undo = (effect: { again?: boolean; earlier?: Earlier; adSeconds: number | null }, s: Stats): Stats =>
+    effect.again ? recordUndodged(s, effect.earlier === undefined ? effect.adSeconds : effect.earlier.seconds, effect.earlier?.at) : s;
   const addEpisode = (record: Omit<EpisodeRecord, 'at'>): void => {
     if (!keeps()) return;
     // The wait is noted for every ad that cost a refresh, however it ended.
@@ -150,8 +151,12 @@ async function start(): Promise<void> {
     return reason === null ? {} : { why: reason };
   };
   /** An ad that was not dodged, with what its result says about it. */
-  const logAs = (outcome: EpisodeRecord['outcome'], { kind, again, reloads, durationMs, adSeconds }: Extract<Effect, { type: 'covered' | 'gave-up' | 'timed-out' | 'ad-ended' | 'left' }>): void =>
-    addEpisode({ kind, outcome, ...why(outcome), ...(again ? { again: true } : {}), reloads, durationMs, adSeconds, resumeDeltaSec: null });
+  const logAs = (outcome: EpisodeRecord['outcome'], effect: Extract<Effect, { type: 'covered' | 'gave-up' | 'timed-out' | 'ad-ended' | 'left' }>): void => {
+    const { kind, again, reloads, durationMs, adSeconds } = effect;
+    // (one cut short brings its own wait: the engine is at the next video by now)
+    const wait = effect.type === 'left' && effect.waitMs !== undefined ? { waitMs: effect.waitMs } : {};
+    addEpisode({ kind, outcome, ...why(outcome), ...(again ? { again: true } : {}), reloads, durationMs, adSeconds, resumeDeltaSec: null, ...wait });
+  };
 
   // sessionStorage is per-tab and survives the hard reloads the engine performs.
   const runStore: StatePort = {
@@ -205,6 +210,7 @@ async function start(): Promise<void> {
       },
     },
     onLetItPlay: () => runner.letItPlay(),
+    onStart: () => port.play(),
   });
 
   // the engine reads this object on every tick, so changing the limit takes effect at once
@@ -228,8 +234,16 @@ async function start(): Promise<void> {
   };
   coverNow();
 
+  // What this tab noted as its last page went away. A copy of a tab brings the note of a page that is still open: no number in it.
+  // (Nor is there one after the browser crashed: then what was going on is not counted either.)
+  let noted = null as { id?: number; front?: number } | null;
+  try {
+    noted = JSON.parse(sessionStorage.getItem(TAB_KEY) ?? 'null') as typeof noted;
+  } catch {}
+
   const runner: Runner = createRunner({
     config,
+    copied: noted !== null && !Number(noted.id),
     player: port,
     store: runStore,
     // Not used up by a tab nobody is looking at. (Once asked for, the answer counts: the flag is put away before it comes.)
@@ -249,14 +263,14 @@ async function start(): Promise<void> {
         case 'covered':
           // The ad ran its full length, silent and hidden. That is not a dodge: it gets its own
           // count and its own line in the history, and adds nothing to "ads dodged".
-          bumpStats((s, now) => undo(effect, recordCovered(recordTimedOut(s, effect.reloads, now), now)));
+          bumpStats((s, now) => undo(effect, recordCovered(recordTimedOut(s, effect.reloads, now, effect.earlier?.reloads), now)));
           logAs('covered', effect);
           break;
         case 'cleared':
           // the time shown is until the video was back, not that plus the check after it
           overlay.cleared(effect.reloads, effect.backMs ?? effect.durationMs);
           // the same ad back after a "dodged" was counted then: only its refreshes are added now
-          bumpStats((s, now) => (effect.again ? recordTimedOut(s, effect.reloads, now) : recordCleared(s, effect, now)));
+          bumpStats((s, now) => (effect.again ? recordTimedOut(s, effect.reloads, now, effect.earlier?.reloads) : recordCleared(s, effect, now)));
           addEpisode({
             kind: effect.kind,
             outcome: 'cleared',
@@ -272,18 +286,18 @@ async function start(): Promise<void> {
           break;
         case 'gave-up':
           overlay.gaveUp(effect.total);
-          bumpStats((s, now) => undo(effect, recordGaveUp(s, effect.reloads, now)));
+          bumpStats((s, now) => undo(effect, recordGaveUp(s, effect.reloads, now, effect.earlier?.reloads)));
           logAs('gave-up', effect);
           break;
         case 'timed-out':
           overlay.hide();
-          bumpStats((s, now) => recordTimedOut(s, effect.reloads, now));
+          bumpStats((s, now) => recordTimedOut(s, effect.reloads, now, effect.earlier?.reloads));
           logAs('timed-out', effect);
           break;
         case 'let-it-play':
           if (effect.skipped === true) claim = 'none'; // used
           // refreshes already spent on this ad still happened
-          bumpStats((s, now) => undo(effect, recordTimedOut(s, effect.reloads, now)));
+          bumpStats((s, now) => undo(effect, recordTimedOut(s, effect.reloads, now, effect.earlier?.reloads)));
           addEpisode({
             kind: effect.kind,
             outcome: effect.skipped === true ? 'skipped' : effect.covered === true ? 'uncovered' : 'let-it-play',
@@ -298,7 +312,7 @@ async function start(): Promise<void> {
         case 'ad-ended':
         case 'left':
           // refreshes already spent on this ad still happened
-          bumpStats((s, now) => undo(effect, recordTimedOut(s, effect.reloads, now)));
+          bumpStats((s, now) => undo(effect, recordTimedOut(s, effect.reloads, now, effect.earlier?.reloads)));
           logAs(effect.type, effect);
           break;
         case 'restore-audio':
@@ -324,7 +338,7 @@ async function start(): Promise<void> {
   };
   try {
     // (none yet: a new tab, in front since it was opened. It may have lost the keyboard to the popup already)
-    const last = JSON.parse(sessionStorage.getItem(TAB_KEY) ?? JSON.stringify({ front: document.hidden ? 0 : Math.floor(performance.timeOrigin) })) as Partial<typeof tab>;
+    const last: NonNullable<typeof noted> = noted ?? { front: document.hidden ? 0 : Math.floor(performance.timeOrigin) };
     pageBefore = Number(last.id) || 0;
     // (the page can write here too: only a time from the last day is taken)
     const { front = 0 } = last;
@@ -399,6 +413,7 @@ async function start(): Promise<void> {
   // A page the Back button brings back was put away whole, and may have missed a change made meanwhile.
   addEventListener('pageshow', (event) => {
     const keys = [KEYS.settings, KEYS.customPack, KEYS.skipNext];
+    if (event.persisted) runner.back(); // and the page after it may have counted what this one was busy with
     if (event.persisted) kv?.get(keys).then((saved) => keys.forEach((key) => changed(key, saved[key]))).catch(() => {});
   });
 
@@ -481,8 +496,10 @@ async function start(): Promise<void> {
       // YouTube sets the sound back on a moment after it is muted (seen on a real ad), so while an ad is
       // being dodged or covered the mute is asserted again on every check.
       if (phase === 'dodging' || phase === 'covering' || after.asking) port.mute();
-      // The video is back: so is its sound, and whatever the viewer does to it from here on is theirs.
-      if (phase === 'awaiting' && after.arrived) port.restoreAudio();
+      // After a refresh the ad may be there again before it can be told from the video: nothing is heard until one of them is.
+      // The video plays: so its sound is back, wherever in it that is (a stream may never get to where it was), and
+      // whatever the viewer does to it from here on is theirs.
+      if (phase === 'awaiting') after.sawPlaying ? port.restoreAudio() : port.mute(true);
       if (ours !== null && after.videoId !== ours) ours = null;
       if (ours !== null && phase === 'idle' && after.lastGoodPlaying && !after.live) {
         // (near its end there is nothing to come back to: a reload then starts the video again, as it always did)
@@ -521,7 +538,7 @@ async function start(): Promise<void> {
     claim = 'none';
     // the ad was over by then, nobody is looking any more, or the yes came too late: it is for the next one
     const at = await asked;
-    if (at !== null && !used) void askDesk({ skip: 'back', at });
+    if (at !== null) void askDesk({ skip: used ? 'used' : 'back', at });
   };
   const poll = (): void => {
     safeTick();
@@ -536,8 +553,12 @@ async function start(): Promise<void> {
   // The video's own events are not slowed down in a background tab, as timers are, and catch a jump or a start too quick
   // for the poll. They do not bubble, so they are caught on their way down.
   for (const type of ['seeking', 'play', 'playing', 'loadedmetadata']) document.addEventListener(type, poll, true);
-  // Nor is this one, which comes a few times a second: only used while the end of an ad is waiting to be sure.
-  document.addEventListener('timeupdate', () => { if (runner.getState().offSince !== null) poll(); }, true);
+  // Nor is this one, which comes a few times a second: only used while the end of an ad is waiting to be sure, and for the
+  // video's sound after a refresh. (It says "playing" while it is still at 0:00, which doesn't count yet.)
+  document.addEventListener('timeupdate', () => {
+    const { offSince, phase, sawPlaying } = runner.getState();
+    if (offSince !== null || (phase === 'awaiting' && !sawPlaying)) poll();
+  }, true);
   document.addEventListener('visibilitychange', poll);
   poll(); // at once too: after a refresh the ad may already be there, with its sound on
 }

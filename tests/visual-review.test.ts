@@ -106,6 +106,7 @@ describe('settings that do nothing are out of the way', () => {
     expect($('refresh-note').textContent).toBe('Your refresh settings are saved. Choose Refresh to see them.');
     expect(seen($('refresh-note'))).toBe(true);
     // and from another page
+    await vi.waitFor(() => expect(store.data[KEYS.settings]).toMatchObject({ mode: 'cover' }));
     await store.set({ [KEYS.settings]: { mode: 'refresh' } });
     expect(rows.every((id) => seen($(id)))).toBe(true);
     expect(seen($('refresh-note'))).toBe(false);
@@ -324,11 +325,13 @@ describe('0.17.1: Save stays in view', () => {
     $<HTMLDetailsElement>('editor').open = true;
     $('editor').dispatchEvent(new Event('toggle'));
   };
-  it('Save and Preview are in a bar at the end of the editor, and Export stays above it', async () => {
+  it('Save and Preview are in a bar at the end of the editor, and Export is up beside Import', async () => {
     await open();
     expect($('editor').lastElementChild).toBe($('save-bar'));
     expect([...$('save-bar').querySelectorAll('button')].map((b) => b.id)).toEqual(['save-pack', 'preview-line']);
-    expect(before($('gaveUp'), $('export-pack')) && before($('export-pack'), $('save-bar'))).toBe(true);
+    // (just above the bar, as it was until 0.17.4, a message could lie on it)
+    expect($('import-btn').nextElementSibling).toBe($('export-pack'));
+    expect(before($('export-pack'), $('pack-name'))).toBe(true);
     expect(css).toMatch(/\.save-bar \{[^}]*position: sticky;[^}]*bottom: 0;/);
     // in a very low window (or zoomed a long way in) it would take the room to write in
     expect(css).toMatch(/@media \(max-height: 480px\) \{ \.save-bar \{ position: static; \} \}/);

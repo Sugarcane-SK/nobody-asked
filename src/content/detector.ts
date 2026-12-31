@@ -38,6 +38,10 @@ const TOUCH_MS = 2000;
 /** The video has to be out of view this long to count: a flick of the wheel does not. */
 const AWAY_MS = 500;
 
+/** What the player itself shows of a live stream: beside the time, and on the badge once it is really live (seen on a real stream, 2026-12-31). */
+const STREAM = '.ytp-time-display.ytp-live';
+const AT_LIVE = '.ytp-live-badge-is-livehead';
+
 /** The player in use: the main one, the miniplayer included, or else another one that can be seen. */
 export function findPlayer(doc: Document): HTMLElement | null {
   const main = doc.getElementById(PLAYER_ID);
@@ -180,6 +184,8 @@ export function roundingOf(style: string, width: number, height: number): number
 }
 
 export interface DomPlayerPort extends PlayerPort {
+  /** `unseen`: no ad has been seen yet on this page, but one may start any moment. */
+  mute(unseen?: boolean): void;
   /** True while the page shows an element full screen. Browser full screen (F11) is not this. */
   isFullScreen(): boolean;
   /** Where YouTube's Skip button is inside the player, or null when there is none to see. */
@@ -289,10 +295,11 @@ export function createDomPlayerPort(win: Window = window): DomPlayerPort {
 
   const adOn = (): boolean => AD_CLASSES.some((c) => !!getPlayer()?.classList.contains(c));
   let holding = false;
+  let ahead = false; // held silent before anything is known to be an ad
   let fights = 0;
   doc.addEventListener('volumechange', (e) => {
     const v = getVideo() as HTMLVideoElement; // null never equals an event target
-    if (holding && e.target === v && !v.muted && adOn() && fights++ < 20) v.muted = true;
+    if (holding && e.target === v && !v.muted && (ahead || adOn()) && fights++ < 20) v.muted = true;
   }, true);
 
   // In a hidden tab the browser stops a video muted since before its first sound on the page: as the tab is left, or a clip starts
@@ -310,7 +317,7 @@ export function createDomPlayerPort(win: Window = window): DomPlayerPort {
   }, true);
 
   const restoreAudio = (): void => {
-    holding = false;
+    holding = ahead = false;
     resumes = 0;
     if (!mutedByUs) return;
     const video = mutedEl?.isConnected === true ? mutedEl : getVideo();
@@ -369,6 +376,7 @@ export function createDomPlayerPort(win: Window = window): DomPlayerPort {
         paused: video.paused && !video.ended && video.currentTime > 0,
         unstarted: adShowing && video.paused && !video.ended && !(video.currentTime > 0),
         touched: Date.now() - touchedAt < TOUCH_MS,
+        ...(player.querySelector(STREAM) === null ? {} : { stream: player.querySelector(AT_LIVE) === null ? 'behind' as const : 'edge' as const }),
         scrolled: isAway(player, now),
         time: video.currentTime,
         seeking: video.seeking,
@@ -384,9 +392,10 @@ export function createDomPlayerPort(win: Window = window): DomPlayerPort {
       };
     },
 
-    mute(): void {
+    mute(unseen = false): void {
       const video = getVideo();
       if (video === null) return;
+      ahead = unseen;
       if (!mutedByUs) {
         mutedBefore = video.muted; // remember the user's own choice
         mutedByUs = true;

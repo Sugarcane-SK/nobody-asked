@@ -172,7 +172,11 @@ describe('what the viewer does', () => {
 
   it('lowering the limit in the middle of a fight ends it, and does not start it again', () => {
     const raw = serializeState({ ...refreshed(), reloads: 12 });
-    expect(parseState(raw, 5)?.reloads).toBe(5);
+    // (until 0.17.4 it was cut to 5, and the other seven were missing from the stats)
+    const kept = parseState(raw, 5) as EpisodeState;
+    expect(kept.reloads).toBe(12);
+    const r = go({ ...kept, awaitingSince: 5000 }, { now: 5000, adShowing: true, time: 0.2, playing: true, adDuration: 15 }, { ...cfg, maxReloads: 5 });
+    expect(r.effects).toContainEqual(expect.objectContaining({ type: 'gave-up', reloads: 12 }));
     expect(parseState(raw.replace('"reloads":12', '"reloads":4000'), 5)).toBeNull(); // not ours
   });
 });

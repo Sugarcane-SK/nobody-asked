@@ -36,7 +36,11 @@ Many ads can be skipped by hand after 5 seconds. The log doesn't say which. So n
 
 ## This version
 
-**0.17.2 and 0.17.3 deal with ads exactly as 0.17.1 did.** The script that runs on the page is the same, so what follows goes for all three.
+**0.17.4 is new, and hasn't met a real ad in an ordinary browser yet.** It waits and refreshes as before. What's different is the sound after a refresh, live streams, and how some rare cases are counted.
+
+On 31 December we tried it signed out, in a hidden Edge, on real YouTube pages with a pretend ad. After the refresh the video was silent until it played, and had its sound back within about 0.15 seconds. On a real live stream, a refresh at the live point landed there again. From half an hour behind, the ad was covered and the page stayed where it was. That's one try each.
+
+**0.17.2 and 0.17.3 deal with ads exactly as 0.17.1 did.** The script that runs on the page is the same, so what follows goes for those three.
 
 **0.17.1 has met three real ads**, in the small hours of 28 December, in the same Chrome as above. They're in the table. All three played before a video, and all three went after two refreshes. The ads were 15, 37 and 54 seconds long, and the video was back after 9.5 to 10.3 seconds.
 
@@ -57,6 +61,6 @@ In one of those Firefox runs, YouTube asked the test browser to prove it wasn't 
 - A Mac. It has been tested there, in Chrome, but we have no numbers.
 - Linux, Opera or Brave.
 - An ordinary Firefox. Our test switches off its rule against videos that start by themselves, so your video may wait for a click after a refresh.
-- Live streams.
+- A real ad in a live stream. We've only tried a pretend one, on one stream.
 - More than a couple of ads after the end of a video.
 - How it gets on with an ad blocker, or with a screen reader.

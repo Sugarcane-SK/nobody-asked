@@ -47,7 +47,7 @@ describe('the zips for the stores', () => {
 describe('what is kept is said where people see it', () => {
   it('on the welcome page, before anything is kept', () => {
     const page = text('src/welcome/page.ts');
-    for (const words of ['a log of your last 100 ads', 'when each one came and why one was only covered', 'which video is on and where you were']) expect(page).toContain(words);
+    for (const words of ['a history of your last 100 ads', 'when each one came, how long it was, what happened to it, and why one was only covered', 'which video is on and where you were']) expect(page).toContain(words);
   });
   it('in Settings', () => expect(text('src/options/page.ts')).toContain('The history says when each ad came, how long it was, what happened to it, and why one was only covered.'));
   it('the safety papers do not forget the share buttons either', () => {

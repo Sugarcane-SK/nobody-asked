@@ -45,7 +45,7 @@ Please don't use a computer that belongs to somebody else. Chrome needs "Develop
 ## Three we'd love to know about
 
 - **T8, Skip in full screen.** We've seen Skip work on a real ad, but not yet in full screen.
-- **T11, live chat.** We've never tried it on a real stream.
+- **T11, live chat.** We've tried an ad on a real stream, but never the chat.
 - **T18, an ad that isn't noticed at all.** YouTube may have changed its page. Please tell us the same day.
 
 ## If you use the keyboard

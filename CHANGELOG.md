@@ -2,6 +2,37 @@
 
 The newest is at the top. Everything before 0.16.0 was private: one person used it, and it changed several times a day. It's here for anyone who enjoys watching a thing go wrong in small steps. The longer story is in [docs/story.md](docs/story.md).
 
+## 0.17.4, 31 December 2026
+
+Nobody reported anything this time. We ran every check we have, asked three AI reviewers to break it, and then went through the list of small faults we'd been living with. We found about thirty, most of them rare, and mended what we could.
+
+**On YouTube**
+
+- **Live streams are recognised now.** Our way of spotting one didn't work on the real stream we tried. A refresh could put you hours back for a moment, and anyone watching from behind lost their place. At the live point the ad is now refreshed away and you land live again. From more than a minute behind, it's covered.
+- **After a refresh you hear nothing until the video is back.** The ad used to get a first moment of sound in.
+- **"Press K to start it" works** while the keyboard is on our own button. It didn't, and that was the only instruction on the screen.
+- **Tab goes to "Let this one play" first**, before YouTube's own buttons, which are hidden under the cover.
+- **The limit is the limit.** On a very slow page it could refresh once more than you'd allowed, and then lose count.
+- **If YouTube's ad marker ever gets stuck**, it stops refreshing after two videos and only covers, until a video plays again.
+- The red square on the cover pulses only while something is being done. A very long joke of your own fits a very small player.
+
+**In the numbers**
+
+- **The history no longer says an ad is gone when it came back and won.** That took a fight of more than five minutes. Your stats had it right.
+- "Longest argument" counts an ad that came back as one argument. A dodge isn't taken back because of a different ad. Copying a tab in the middle of an ad doesn't count it twice.
+- "Let this one play", pressed when the ad had already gone, no longer counts against the dodge.
+- "Let the next ad play" isn't lost when the page closes just as it's asked.
+
+**In Settings and the rest**
+
+- What's wrong with a joke pack stays written under the box until you've put it right.
+- Two Settings tabs can't undo each other's changes.
+- The welcome page says all of what the history keeps, and the demo ends with a sentence that makes sense.
+- Export sits beside Import, new groups are announced to screen readers, and the pages no longer jump sideways.
+- Firefox has to be 142 or newer. Mozilla's own checker now finds nothing at all to say.
+
+We've tried all this with pretend ads, and on a real live stream. It hasn't met a real ad in an ordinary browser yet.
+
 ## 0.17.3, 29 December 2026
 
 This one is about getting ready for the browsers' own stores. It isn't in either of them yet. Nothing has changed in how it deals with an ad.

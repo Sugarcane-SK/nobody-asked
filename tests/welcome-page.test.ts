@@ -77,7 +77,7 @@ describe('welcome page: the demo', () => {
     expect(meta()).toBe("That's one refresh. Let's see if it worked.");
 
     vi.advanceTimersByTime(DEMO_STEP_MS);
-    expect(meta()).toBe('Gone in 16 seconds, after one refresh.');
+    expect(meta()).toBe('Gone in 12 seconds, after one refresh.');
     expect(overlayRoot().querySelector('.wrap')?.className).toContain('toast');
   });
 

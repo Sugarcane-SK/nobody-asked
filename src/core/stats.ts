@@ -56,6 +56,9 @@ const tries = (v: number): number =>
 /** An "ad" longer than this is not an ad; ignore the measurement rather than inflate the total. */
 const MAX_AD_SECONDS = 600;
 
+/** The refreshes one ad has cost: these, and the ones before it came back. */
+const fight = (stats: Stats, reloads: number, before: number): number => Math.max(stats.longestFight, tries(reloads + before));
+
 export function recordCleared(
   stats: Stats,
   event: { reloads: number; adSeconds: number | null },
@@ -83,35 +86,38 @@ export function recordCovered(stats: Stats, now: number): Stats {
   return { ...stats, covered: stats.covered + 1, since: stats.since ?? now };
 }
 
-export function recordGaveUp(stats: Stats, given: number, now: number): Stats {
+/** `before`: refreshes the same ad had cost before it came back. */
+export function recordGaveUp(stats: Stats, given: number, now: number, before = 0): Stats {
   const reloads = tries(given);
   return {
     ...stats,
     refreshes: stats.refreshes + reloads,
-    longestFight: Math.max(stats.longestFight, reloads),
+    longestFight: fight(stats, reloads, before),
     gaveUp: stats.gaveUp + 1,
     since: stats.since ?? now,
   };
 }
 
-/** An episode that ended without a verdict (the video never played again): the refreshes still happened. */
 /**
  * The same ad came back after a "dodged" and then played after all: that dodge, and the ad time it credited, are taken
- * back. Never below zero.
+ * back. Never below zero, and not from numbers begun after it (they were reset meanwhile, and that dodge went then).
  */
-export function recordUndodged(stats: Stats, adSeconds: number | null): Stats {
+export function recordUndodged(stats: Stats, adSeconds: number | null, dodgedAt = Infinity): Stats {
+  // (the first number of all is noted a moment after its own dodge)
+  if (stats.since !== null && stats.since > dodgedAt + 1000) return stats;
   // rounded as recordCleared rounded it
   const seconds = adSeconds !== null && adSeconds > 0 && adSeconds <= MAX_AD_SECONDS ? Math.round(adSeconds) : 0;
   return { ...stats, dodged: Math.max(0, stats.dodged - 1), secondsDodged: Math.max(0, stats.secondsDodged - seconds) };
 }
 
-export function recordTimedOut(stats: Stats, given: number, now: number): Stats {
+/** An episode that ended without a verdict (the video never played again): the refreshes still happened. */
+export function recordTimedOut(stats: Stats, given: number, now: number, before = 0): Stats {
   const reloads = tries(given);
   if (reloads <= 0) return stats;
   return {
     ...stats,
     refreshes: stats.refreshes + reloads,
-    longestFight: Math.max(stats.longestFight, reloads),
+    longestFight: fight(stats, reloads, before),
     since: stats.since ?? now,
   };
 }

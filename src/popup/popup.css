@@ -102,7 +102,7 @@ body { background: var(--bg); color: var(--text); font: 14px/20px system-ui, -ap
 .status { display: flex; align-items: flex-start; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 16px; line-height: 24px; font-weight: 600; }
 .dot { width: 8px; height: 8px; margin-top: 8px; background: var(--muted); flex: none; }
 .dot.ok { background: var(--ok); }
-.dot.busy { background: var(--accent); animation: pulse 1.2s ease-in-out infinite; }
+.dot.busy { background: var(--accent); animation: pulse 1.2s ease-in-out 4; }
 @keyframes pulse { 50% { opacity: 0.35; } }
 /* boxed, so a failure is not mistaken for the coral "busy" state beside it */
 .problem { margin: 0 0 16px; padding: 8px 12px; border: 1px solid var(--accent); border-radius: 4px; color: var(--accent); font-size: 14px; font-weight: 600; }

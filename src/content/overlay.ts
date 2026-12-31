@@ -17,6 +17,9 @@ import { spokenTime } from '../core/stats';
 import { capital, ordinal, refreshes } from '../core/words';
 import { findPlayer } from './detector';
 
+/** A line longer than this needs the smallest letters on a very small player. */
+const LONG_LINE = 70;
+
 /** What the cover says under the roast while a refresh is on its way. */
 const coverMeta = (reloads: number): string => `${reloads > 0 ? `${capital(ordinal(reloads + 1))} go. ` : ''}It'll refresh in a moment.`;
 // The refresh and the check wait for the roast to be read. What they allow for the small line is fixed, in words, so
@@ -73,7 +76,7 @@ const CSS = `
   content: ''; display: inline-block; width: 0.55em; height: 0.55em; margin-right: 0.7em;
   background: #9a9aab; vertical-align: 0.06em;
 }
-.card[data-state='busy'] .meta::before { background: #ff5a69; animation: pulse 1.2s ease-in-out infinite; }
+.card[data-state='busy'] .meta::before { background: #ff5a69; animation: pulse 1.2s ease-in-out 4; }
 .card[data-state='ok'] .meta::before { background: #34c77b; }
 @keyframes pulse { 50% { opacity: 0.35; } }
 
@@ -84,6 +87,13 @@ const CSS = `
   .wrap.cover .meta { margin-top: 0.5em; font-size: 11px; line-height: 1.15; }
 }
 @container (max-width: 300px) { .wrap.cover button { bottom: 6px; } }
+/* a long line there takes the logo's place too */
+@container (max-width: 395px) {
+  .wrap.cover .card[data-long] .line { font-size: clamp(11px, 4.4cqw, 16px); line-height: 1.12; letter-spacing: -0.01em; }
+  .wrap.cover:has(.card[data-long]) .brand { display: none; }
+}
+/* and on the smallest the small print goes (a screen reader has heard it) */
+@container (max-width: 300px) { .wrap.cover .card[data-long] .meta { display: none; } }
 
 /* toast: a slip from the same sender. Mark on the left, line and figures beside it. */
 .wrap.toast .card {
@@ -136,6 +146,8 @@ export interface OverlayOptions {
   rand?: () => number;
   /** The user pressed "Let this one play". */
   onLetItPlay: () => void;
+  /** K, as the cover says while the ad is paused: YouTube doesn't hear it while the keyboard is on our button. */
+  onStart?: () => void;
   /** Which jokes were shown lately, on this page and the ones before it. Without it, only this page's. */
   memory?: { get(): readonly number[]; add(line: string, lines: readonly string[]): void };
 }
@@ -188,6 +200,7 @@ export function createOverlay(opts: OverlayOptions): Overlay {
   let voiceTimer: ReturnType<typeof setTimeout> | undefined;
   let toSay = '';
   let skipSaid = false;
+  let paused = false; // the cover says so, and names the key
   /**
    * For screen readers. They miss words that arrive together with the box they are in, so the box is put in the page empty
    * and filled a moment later. What is said within that moment is said together.
@@ -211,6 +224,9 @@ export function createOverlay(opts: OverlayOptions): Overlay {
     for (const type of ['click', 'dblclick', 'mousedown', 'mouseup', 'pointerdown', 'pointerup', 'keydown', 'keypress', 'keyup']) {
       el.addEventListener(type, (event) => event.stopPropagation());
     }
+    el.addEventListener('keydown', (event) => {
+      if (paused && event.key.toLowerCase() === 'k' && !event.ctrlKey && !event.metaKey && !event.altKey) opts.onStart?.();
+    });
     const root = el.attachShadow({ mode: 'open' });
 
     const style = doc.createElement('style');
@@ -268,7 +284,8 @@ export function createOverlay(opts: OverlayOptions): Overlay {
     const player = findPlayer(doc);
     const parent: Element = player ?? doc.documentElement;
     host.style.cssText = `position:${player ? 'absolute' : 'fixed'};inset:0;z-index:2147483647;pointer-events:none;`;
-    if (host.parentElement !== parent) parent.appendChild(host);
+    // First in the player, so that Tab comes to our button before the player's own, which are under the cover. (It lies on top by its z-index.)
+    if (host.parentElement !== parent) player ? player.prepend(host) : parent.appendChild(host);
   }
 
   function show(
@@ -290,13 +307,14 @@ export function createOverlay(opts: OverlayOptions): Overlay {
     const again = repeat && category === 'checking';
     const line = again ? (lineEl.textContent ?? '') : (picked ?? pickFresh(lines, memory.get(), rand));
     if (!again) memory.add(line, lines);
-    skipSaid = false;
+    skipSaid = paused = false;
     // screen readers hear the first try and every result, not each repeat of the same fight
     if (!repeat) say(`${look === 'cover' ? "The ad's muted. " : ''}${line}${/[.?!]$/.test(line) ? '' : '.'} ${meta}${withButton ? ' There\'s a "Let this one play" button if you want it.' : ''}`);
     lineEl.textContent = line;
     metaEl.textContent = meta;
     button.hidden = !withButton;
     card.setAttribute('data-state', state);
+    card.toggleAttribute('data-long', line.length > LONG_LINE);
     wrap.className = `wrap ${look} on`;
     mode = look;
     // 'check': how long the check for a returning ad lasts (its reading time, at least 3 s). The box stays up that long,
@@ -329,6 +347,7 @@ export function createOverlay(opts: OverlayOptions): Overlay {
     if (hideTimer !== undefined) clearTimeout(hideTimer);
     hideTimer = undefined;
     mode = null;
+    paused = false;
     setOpening(null);
     clearTimeout(voiceTimer);
     toSay = '';
@@ -348,7 +367,7 @@ export function createOverlay(opts: OverlayOptions): Overlay {
         // First-try lines only (nothing is coming back), minus any that announce a refresh.
         const lines = spottedLines(pack, 0);
         const honest = lines.filter((l) => !/refresh|reload/i.test(l));
-        show('spotted', honest.length > 0 ? honest : lines, why === 'scrolled' ? 'It refreshes when you scroll back up.' : (why ?? 'mode') === 'mode' ? "It's muted and hidden until it's over." : `It won't refresh ${COVER_WORDS[why ?? 'mode']}. The ad stays hidden until it ends.`, 'cover', true, 'busy');
+        show('spotted', honest.length > 0 ? honest : lines, why === 'scrolled' ? 'It refreshes when you scroll back up.' : (why ?? 'mode') === 'mode' ? "It's muted and hidden until it's over." : `It won't refresh ${COVER_WORDS[why ?? 'mode']}. The ad stays hidden until it ends.`, 'cover', true, 'off'); // nothing is being done, so nothing pulses
         return;
       }
       // the line picked ahead (prepare), so the wait before the refresh was set to fit it
@@ -367,8 +386,10 @@ export function createOverlay(opts: OverlayOptions): Overlay {
         next?.line,
       );
     },
-    held(paused = false) {
+    held(byViewer = false) {
       if (mode !== 'cover') return;
+      paused = byViewer;
+      card.setAttribute('data-state', 'off');
       const meta = paused ? "It's paused, so it waits. Press K to start it." : "It won't refresh until you move off the button.";
       metaEl.textContent = meta;
       say(meta); // even on a later try

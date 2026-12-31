@@ -84,7 +84,11 @@ describe('an ad covered because the page was scrolled down', () => {
   });
   it('stays covered where something else asks for it: the mode, full screen, or switching on during the ad', () => {
     const cover: Config = { ...cfg, cover: true, coverWhy: 'full-screen' };
-    expect(types(go(covered().state, ad(4000), cover))).toEqual([]);
+    // (said again, with the reason it has now: until 0.17.4 the cover went on promising a refresh)
+    const now = go(covered().state, ad(4000), cover);
+    expect(types(now)).toEqual(['mute', 'announce']);
+    expect(now.state).toMatchObject({ phase: 'covering', why: 'full-screen' });
+    expect(types(go(now.state, ad(4150), cover))).toEqual([]);
     const full = go(freshState(ID), ad(2000), cover).state;
     expect(full.why).toBe('full-screen');
     expect(types(go(full, ad(4000)))).toEqual([]); // left full screen: seen out as it is, as before

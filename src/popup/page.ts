@@ -93,11 +93,31 @@ export async function mountPopup(doc: Document, deps: PopupDeps): Promise<() => 
     }
   };
 
+  /**
+   * Settings written here whose event has not come back yet. On a slow computer the event of one press arrives after the
+   * next press: taken as news, it put the switch back for a moment. Only the last of our own is, or somebody else's.
+   */
+  let onTheirWay: string[] = [];
+  let stored = JSON.stringify(settings);
+  const isOldNews = (value: unknown): boolean => {
+    stored = JSON.stringify(parseSettings(value));
+    onTheirWay.splice(0, onTheirWay.indexOf(stored) + 1);
+    return onTheirWay.length > 0;
+  };
+  const writeSettings = (undo: () => void): void => {
+    const json = JSON.stringify(settings);
+    if (json !== (onTheirWay.at(-1) ?? stored)) onTheirWay.push(json); // (writing the same again brings no event)
+    void write({ [KEYS.settings]: settings }, () => {
+      onTheirWay = onTheirWay.filter((w) => w !== json);
+      undo();
+    });
+  };
+
   const setEnabled = (enabled: boolean): void => {
     const before = settings.enabled;
     settings = { ...settings, enabled };
     render();
-    void write({ [KEYS.settings]: settings }, () => (settings = { ...settings, enabled: before }));
+    writeSettings(() => (settings = { ...settings, enabled: before }));
   };
 
   /** One line of the ledger: label, dotted leader, figure. */
@@ -237,7 +257,7 @@ export async function mountPopup(doc: Document, deps: PopupDeps): Promise<() => 
         const before = settings.packChoice;
         settings = { ...settings, packChoice: select.value as PackChoice };
         render();
-        void write({ [KEYS.settings]: settings }, () => (settings = { ...settings, packChoice: before }));
+        writeSettings(() => (settings = { ...settings, packChoice: before }));
       });
       // not a <label>: that made the word and the empty space beside it open the list too
       parts.push(el(doc, 'div', { class: 'pack' }, el(doc, 'span', {}, 'Roasts'), select));
@@ -320,6 +340,7 @@ export async function mountPopup(doc: Document, deps: PopupDeps): Promise<() => 
   // live updates: the page publishes its status, other windows change settings, stats grow
   deps.store.subscribe((key, value) => {
     if (key === KEYS.settings) {
+      if (isOldNews(value)) return;
       settings = parseSettings(value);
       showTheme(doc, settings.theme);
     }

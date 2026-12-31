@@ -269,7 +269,7 @@ describe('the page', () => {
     await vi.advanceTimersByTimeAsync(50); // no waiting for the next check
     expect([video.muted, covered()]).toEqual([false, false]);
     await vi.advanceTimersByTimeAsync(2000);
-    expect(sent).toEqual([{ skip: 'take' }]); // asked once, and nothing to give back
+    expect(sent).toEqual([{ skip: 'take' }, { skip: 'used', at }]); // asked once, and nothing to give back
     expect(outcomes()).toEqual(['skipped']);
   });
   it('YouTube switching the sound on while it asks is overruled, also where the ad marker drops out', async () => {

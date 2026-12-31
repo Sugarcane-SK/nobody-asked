@@ -212,7 +212,7 @@ describe('privacy: nothing about the video or the viewer reaches extension stora
     await vi.advanceTimersByTimeAsync(600);
 
     expect(outcomes(chrome.data)).toEqual(['skipped', 'uncovered', 'uncovered']);
-    expect(chrome.sent).toEqual([{ skip: 'take' }]); // the only thing a page ever sends
+    expect(chrome.sent).toEqual([{ skip: 'take' }, { skip: 'used', at: expect.any(Number) }]); // the only things a page ever sends
     expect(chrome.data[KEYS.skipNext]).toBe(false);
     expectNoMarkers(chrome);
   });

@@ -51,7 +51,7 @@ describe('the Firefox manifest', () => {
   });
 
   it('needs a Firefox new enough for the no-data declaration and install-time site access', () => {
-    expect(Number.parseFloat(String(gecko['strict_min_version']))).toBeGreaterThanOrEqual(140);
+    expect(Number.parseFloat(String(gecko['strict_min_version']))).toBeGreaterThanOrEqual(142);
   });
 
   it('refuses a manifest without a background worker rather than guessing', () => {

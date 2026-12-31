@@ -178,80 +178,83 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
     }
   };
   /**
-   * Settings this page has written whose change event has not come back yet. The event carries the
-   * whole object as it was at that write, so applying it would undo a newer change made here in
-   * the meantime. Each one is skipped once; anything else is a change from elsewhere and is taken,
-   * and so is everything after it: pages that change something in the same moment must end up alike.
-   * An entry also runs out, because a browser sends no event for a write that changed nothing.
+   * Do something with a stored value under a lock of its name (`nobody-asked:<key>`, as the page script has them,
+   * src/content/index.ts). Without a lock manager, or if it refuses, it still happens. Note: locks belong to an origin, and
+   * the page script runs in YouTube's, so this only takes turns with other pages of the extension.
    */
-  let ownWrites: { json: string; at: number }[] = [];
-  const settingsJson = (value: unknown): string => JSON.stringify(parseSettings(value));
-  /** The settings last known to be in storage. Writing the same again brings no event to wait for. */
-  let storedJson = settingsJson(settings);
-  const expectEcho = (written: Settings): (() => void) => {
-    const entry = { json: settingsJson(written), at: Date.now() };
-    const was = storedJson;
-    if (entry.json === was) return () => {};
-    storedJson = entry.json;
-    ownWrites.push(entry);
-    return () => {
-      ownWrites = ownWrites.filter((w) => w !== entry);
-      storedJson = was;
-    };
-  };
-  /** True, once, for a settings event that is this page's own write coming back. */
-  const isOwnEcho = (value: unknown): boolean => {
-    const now = Date.now();
-    ownWrites = ownWrites.filter((w) => now - w.at < OWN_ECHO_MS);
-    const json = (storedJson = settingsJson(value));
-    const found = ownWrites.findIndex((w) => w.json === json);
-    if (found < 0) {
-      // Somebody else's. Ours that are still on their way were written after it, and bring what is stored now: they count too
-      ownWrites = [];
-      return false;
-    }
-    // events arrive in the order of the writes: this one and any before it are done with
-    ownWrites.splice(0, found + 1);
-    return true;
-  };
-  /**
-   * Write stats or history under the lock the page script uses for the same key
-   * (`nobody-asked:<key>`, src/content/index.ts). Without a lock manager, or if it refuses, the
-   * write still happens. Note: locks belong to an origin, and the page script runs in YouTube's,
-   * so this only takes turns with other pages of the extension.
-   */
-  const lockedSet = async (key: string, value: unknown, more: Record<string, unknown> = {}): Promise<void> => {
-    const write = (): Promise<void> => deps.store.set({ [key]: value, ...more });
+  let line: Promise<unknown> = Promise.resolve(); // where there are no locks, this page at least waits for itself
+  const inTurn = async (key: string, act: () => Promise<void>): Promise<void> => {
     const locks = doc.defaultView?.navigator?.locks;
-    if (locks === undefined) return write();
+    if (locks === undefined) {
+      const turn = line.then(act);
+      line = turn.catch(() => {});
+      return turn;
+    }
     let ran = false;
     try {
       await locks.request(`nobody-asked:${key}`, () => {
         ran = true;
-        return write();
+        return act();
       });
     } catch (err) {
       if (ran) throw err; // the write itself failed: do not try it twice
-      await write();
+      await act();
+    }
+  };
+  const lockedSet = (key: string, value: unknown, more: Record<string, unknown> = {}): Promise<void> => inTurn(key, () => deps.store.set({ [key]: value, ...more }));
+
+  /**
+   * Changes made here that have not come back yet as an event. Each is put into what is stored at that moment, one page at
+   * a time, so two pages that change different things in the same instant both keep their change. Until a change is back,
+   * it is laid over whatever arrives. One also runs out: a browser sends no event for a write that changed nothing.
+   */
+  let pending: { patch: Partial<Settings>; json: string; at: number }[] = [];
+  const settingsJson = (value: unknown): string => JSON.stringify(parseSettings(value));
+  const withPending = (from: Settings): Settings => pending.reduce((all, { patch }) => ({ ...all, ...patch }), from);
+  /** Take what is stored now. False where that changes nothing here. */
+  const takeSettings = (value: unknown): boolean => {
+    const json = settingsJson(value);
+    // events arrive in the order of the writes: this one and any before it are done with
+    pending.splice(0, pending.findIndex((p) => p.json === json) + 1);
+    pending = pending.filter((p) => Date.now() - p.at < OWN_ECHO_MS);
+    const next = withPending(parseSettings(value));
+    if (settingsJson(next) === settingsJson(settings)) return false;
+    settings = next;
+    return true;
+  };
+  const saveSettings = async (patch: Partial<Settings>, more: Record<string, unknown> = {}): Promise<void> => {
+    const entry = { patch, json: '', at: Date.now() };
+    pending.push(entry);
+    settings = { ...settings, ...patch };
+    try {
+      await inTurn(KEYS.settings, async () => {
+        const saved = (await deps.store.get([KEYS.settings]))[KEYS.settings];
+        const next: Settings = { ...parseSettings(saved), ...patch };
+        entry.json = settingsJson(next);
+        await deps.store.set({ ...more, [KEYS.settings]: next });
+        if (JSON.stringify(saved) === JSON.stringify(next)) pending = pending.filter((p) => p !== entry); // no event will come
+      });
+    } catch (err) {
+      pending = pending.filter((p) => p !== entry);
+      // back to what is really saved. (In its turn: a change made meanwhile may be on its way there.)
+      await inTurn(KEYS.settings, async () => {
+        const now = await deps.store.get([KEYS.settings]);
+        settings = withPending(parseSettings(now[KEYS.settings]));
+      }).catch(() => {});
+      throw err;
     }
   };
   /** Empty the stats or the history, with a note of when: an ad being saved right now must not bring them back (src/core/cleared.ts). */
   const clear = (key: string, empty: unknown): Promise<void> => lockedSet(key, empty, { [clearedKey(key)]: Date.now() });
   const change = (patch: Partial<Settings>): void => {
     const before = settings;
-    settings = { ...settings, ...patch };
-    const written = settings;
-    const forget = expectEcho(written);
+    const saving = saveSettings(patch);
     void guarded(async () => {
       try {
-        await deps.store.set({ [KEYS.settings]: written });
+        await saving;
       } catch (err) {
-        forget();
-        // put the controls back to what is really saved. A later change may have carried this one with it: then it is saved
-        const undo = Object.fromEntries(Object.keys(patch).map((k) => [k, before[k as keyof Settings]]));
-        const now = await deps.store.get([KEYS.settings]).catch(() => null);
-        settings = now === null ? { ...settings, ...undo } : parseSettings(now[KEYS.settings]);
-        ownWrites = [];
+        // (nothing could be read either: at least this change is taken off the page again)
+        if (Object.entries(patch).every(([k, v]) => settings[k as keyof Settings] === v)) settings = { ...settings, ...Object.fromEntries(Object.keys(patch).map((k) => [k, before[k as keyof Settings]])) };
         syncSettingsControls();
         renderStats();
         throw err;
@@ -601,6 +604,13 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
     syncCardControls();
     drawCard();
   });
+  const roastWhere = el(
+    doc,
+    'div',
+    { class: 'checks', role: 'group', 'aria-label': 'Where the roast goes' },
+    cardBox('roast-on-card', 'roastOnCard', 'On the card'),
+    cardBox('roast-in-text', 'roastInText', 'In the post text'),
+  );
   const cardChoices = el(
     doc,
     'div',
@@ -617,13 +627,7 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
       cardBox('card-gave-up', 'cardGaveUp', 'Times surrendered'),
     ),
     el(doc, 'label', { class: 'block' }, 'Add a roast line', roastSelect),
-    el(
-      doc,
-      'div',
-      { class: 'checks', role: 'group', 'aria-label': 'Where the roast goes' },
-      cardBox('roast-on-card', 'roastOnCard', 'On the card'),
-      cardBox('roast-in-text', 'roastInText', 'In the post text'),
-    ),
+    roastWhere,
   );
 
   /** Match the card controls to the settings; the roast list follows the pack in use. */
@@ -634,8 +638,9 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
     const all = [...new Set(settings.cardRoast === '' ? lines : [settings.cardRoast, ...lines])];
     roastSelect.replaceChildren(el(doc, 'option', { value: '' }, 'No roast line'), ...all.map((l) => el(doc, 'option', { value: l }, l)));
     roastSelect.value = settings.cardRoast;
+    roastWhere.hidden = settings.cardRoast === '';
     for (const [key, box] of cardBoxes) {
-      // with no roast line chosen, the two roast boxes are off as well as disabled, so they do not look ticked
+      // with no roast line chosen there is nothing to put anywhere: the two boxes are away, and off
       const noRoast = (key === 'roastOnCard' || key === 'roastInText') && settings.cardRoast === '';
       box.checked = settings[key] && !noRoast;
       if (key === 'roastOnCard' || key === 'roastInText') box.disabled = noRoast;
@@ -864,11 +869,24 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
     form = { ...form, name: nameInput.value };
   });
 
-  /** A box the last error was about: marked until it is edited. */
-  const markWrong = (field: HTMLElement | null | undefined): void => {
+  /** The box the last error was about: marked, with the words under it, until it is edited. The message at the bottom goes by itself. */
+  const wrongNote = el(doc, 'p', { id: 'wrong-note', class: 'wrong' });
+  let unmark = (): void => {};
+  const markWrong = (field: HTMLElement | null | undefined, message: string): void => {
+    unmark();
     if (!field) return;
+    wrongNote.textContent = message;
+    (field.closest('label') ?? field).after(wrongNote); // not in the label: the name of the box stays its name
     field.setAttribute('aria-invalid', 'true');
-    field.addEventListener('input', () => field.removeAttribute('aria-invalid'), { once: true });
+    field.setAttribute('aria-describedby', 'wrong-note');
+    unmark = () => {
+      field.removeEventListener('input', unmark);
+      field.removeAttribute('aria-invalid');
+      field.removeAttribute('aria-describedby');
+      wrongNote.remove();
+      unmark = () => {};
+    };
+    field.addEventListener('input', unmark);
     field.focus();
   };
   /** Which box an editor error is about, going by the validator's own words. */
@@ -904,8 +922,10 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
     const next = Math.max(0, ...form.spotted.map((t) => Number(t.from) || 0)) + 3;
     form = { ...form, spotted: [...form.spotted, { from: String(next), lines: '' }] };
     renderTiers();
+    tiersBox.querySelector<HTMLElement>('.tier:last-child .from')?.focus(); // on into it: a screen reader says which group it is
   });
   const renderTiers = (): void => {
+    if (tiersBox.contains(wrongNote)) unmark();
     tiersBox.replaceChildren();
     for (const [i, tier] of form.spotted.entries()) {
       const from = el(doc, 'input', { type: 'number', min: '0', step: '1', class: 'from', autocomplete: 'off', 'aria-label': `How many refreshes before group ${i + 1} starts` });
@@ -926,6 +946,7 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
         form = { ...form, spotted: form.spotted.filter((_, j) => j !== i).map((t, j) => (j === 0 ? { ...t, from: '0' } : t)) };
         renderTiers();
         addTier.focus();
+        setStatus(`Group ${i + 1} is gone.`); // (also in place of an error about it)
       }, 'ghost');
       remove.disabled = form.spotted.length <= 1;
       remove.setAttribute('aria-label', `Remove group ${i + 1}`);
@@ -955,6 +976,7 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
 
   /** Push the current `form` into every editor control (after loading a pack). */
   const syncEditor = (): void => {
+    unmark();
     showPreview('');
     nameInput.value = form.name;
     renderTiers();
@@ -1049,26 +1071,27 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
       button('start-mild', `Start from ${DEFAULT_PACK.name}`, () => loadBuiltIn(DEFAULT_PACK)),
       button('start-edgy', `Start from ${EDGY_PACK.name}`, () => loadBuiltIn(EDGY_PACK)),
       button('import-btn', 'Import from file', () => importInput.click()),
+      // (up here with its counterpart: at the end of the editor a message could lie on it)
+      button('export-pack', 'Export as file', () => {
+        const result = packFromEditor();
+        if (!result.ok) {
+          setStatus(`One thing to fix before you export it. ${result.error}`, 'error');
+          markWrong(fieldFor(result.error), result.error);
+          return;
+        }
+        deps.download('nobody-asked-pack.json', new Blob([JSON.stringify(result.pack, null, 2)], { type: 'application/json' }));
+        setStatus('Your pack is saved as a file.');
+      }),
       importInput,
     ),
     el(doc, 'label', { class: 'block' }, 'Pack name', nameInput),
-    el(doc, 'h4', {}, 'When an ad is spotted'),
+    el(doc, 'h3', {}, 'When an ad is spotted'),
     el(doc, 'p', { class: 'hint' }, 'The first group is for a new ad. If the ad keeps coming back, the next group takes over once the page has refreshed that many times.'),
     tiersBox,
     addTier,
     listArea('checking', 'Right after a refresh, while it checks'),
     listArea('cleared', 'When the ad is gone'),
     listArea('gaveUp', 'When we give up and just cover the ad'),
-    el(doc, 'div', { class: 'buttons' }, button('export-pack', 'Export as file', () => {
-      const result = packFromEditor();
-      if (!result.ok) {
-        setStatus(`One thing to fix before you export it. ${result.error}`, 'error');
-        markWrong(fieldFor(result.error));
-        return;
-      }
-      deps.download('nobody-asked-pack.json', new Blob([JSON.stringify(result.pack, null, 2)], { type: 'application/json' }));
-      setStatus('Your pack is saved as a file.');
-    }, 'ghost')),
     // in view for as long as the editor is: the first joke is 2,000 px above the end of it
     el(
       doc,
@@ -1083,23 +1106,20 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
           const result = packFromEditor();
           if (!result.ok) {
             setStatus(result.error, 'error');
-            markWrong(fieldFor(result.error));
+            markWrong(fieldFor(result.error), result.error);
             return;
           }
           if (unreadablePack && !deps.confirm("You still have an older pack saved that this version can't read. Replace it with the one in the editor?")) return;
           const saved = JSON.stringify(customPack);
           if (customPack !== null && saved !== basis && saved !== JSON.stringify(result.pack) && !deps.confirm(`This replaces your saved pack "${customPack.name}". Want a copy of the old one? Cancel, open Settings in a new tab and export it there first.`)) return;
-          const nextSettings: Settings = { ...settings, packChoice: 'custom' };
+          unmark();
           const typed = JSON.stringify(form); // what is being saved: more may be typed before the answer
-          const before = settings;
+          const before = settings.packChoice;
           // write first, then show it: a failed save must not leave the page claiming it worked
-          settings = nextSettings;
-          const forget = expectEcho(nextSettings);
           try {
-            await deps.store.set({ [KEYS.customPack]: result.pack, [KEYS.settings]: nextSettings });
+            await saveSettings({ packChoice: 'custom' }, { [KEYS.customPack]: result.pack });
           } catch (err) {
-            forget();
-            settings = { ...settings, packChoice: before.packChoice };
+            settings = { ...settings, packChoice: before };
             throw err;
           }
           // (which pack is saved now, this page is told like any other, below: another tab may have saved one since)
@@ -1483,8 +1503,7 @@ export async function mountOptions(doc: Document, deps: PageDeps): Promise<void>
       history = readHistory(history, value);
       renderHistory();
     } else if (key === KEYS.settings) {
-      if (isOwnEcho(value)) return;
-      settings = parseSettings(value);
+      if (!takeSettings(value)) return;
       syncSettingsControls();
       renderStats();
     } else if (key === KEYS.customPack) {

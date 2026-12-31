@@ -37,7 +37,7 @@ export async function mountWelcome(doc: Document, deps: WelcomeDeps): Promise<vo
   if (root === null) throw new Error('welcome page: #app not found');
 
   // the demo uses whichever roast pack the user has chosen (the mild one on a fresh install)
-  const chosen: Chosen = { settings: DEFAULT_SETTINGS, customPack: null };
+  const chosen: Chosen = { settings: DEFAULT_SETTINGS, customPack: null, note: FIRST_NOTE };
   /** What the words on the page depend on. */
   const words = (): string => JSON.stringify([chosen.settings.enabled, chosen.settings.mode, chosen.settings.inFullScreen]);
   let drawn = '';
@@ -75,7 +75,11 @@ export async function mountWelcome(doc: Document, deps: WelcomeDeps): Promise<vo
 interface Chosen {
   settings: Settings;
   customPack: RoastPack | null;
+  /** The line under the demo. */
+  note: string;
 }
+
+const FIRST_NOTE = 'This is the real cover, on a pretend ad.';
 
 function drawWelcome(doc: Document, root: HTMLElement, deps: WelcomeDeps, chosen: Chosen, demoRuns: (on: boolean) => void): void {
   const { settings } = chosen;
@@ -104,7 +108,11 @@ function drawWelcome(doc: Document, root: HTMLElement, deps: WelcomeDeps, chosen
     fakeAd,
     fakeVideo,
   );
-  const demoNote = el(doc, 'p', { id: 'demo-note', class: 'hint', 'aria-live': 'polite' }, 'This is the real cover, on a pretend ad.');
+  const demoNote = el(doc, 'p', { id: 'demo-note', class: 'hint', 'aria-live': 'polite' }, chosen.note);
+  /** Kept outside the page too: it may be drawn again the moment the demo ends, and the last words must survive that. */
+  const say = (words: string): void => {
+    demoNote.textContent = chosen.note = words;
+  };
 
   let overlay: Overlay | null = null;
   let timers: ReturnType<typeof setTimeout>[] = [];
@@ -138,16 +146,16 @@ function drawWelcome(doc: Document, root: HTMLElement, deps: WelcomeDeps, chosen
     // not hidden or disabled: either would drop the keyboard's place on the page
     demoButton.setAttribute('aria-disabled', 'true');
     demoButton.textContent = 'Playing the demo';
-    demoNote.textContent = 'This is the real cover, on a pretend ad.';
+    say(FIRST_NOTE);
     overlay ??= createOverlay({
       doc,
       pack: resolvePack(chosen.settings, chosen.customPack),
       onLetItPlay: () => {
         stopDemo();
         demoButton.focus(); // the button that was pressed is about to go
-        demoNote.textContent = coverMode
+        say(coverMode
           ? 'That\'s the "Let this one play" button. On YouTube it lifts the cover, turns the sound back on and lets the ad run.'
-          : 'That\'s the "Let this one play" button. On YouTube it stops the refreshing and lets the ad run.';
+          : 'That\'s the "Let this one play" button. On YouTube it stops the refreshing and lets the ad run.');
       },
     });
     overlay.setPack(resolvePack(chosen.settings, chosen.customPack));
@@ -166,7 +174,7 @@ function drawWelcome(doc: Document, root: HTMLElement, deps: WelcomeDeps, chosen
           showAd(false);
           overlay?.hide();
           stopDemo();
-          demoNote.textContent = 'The ad ended by itself. The cover lifts and the sound comes back.';
+          say('The ad ended by itself. The cover lifts and the sound comes back.');
           lightUp(3);
           timers.push(setTimeout(() => lightUp(0), DEMO_STEP_MS));
         }, DEMO_STEP_MS * 2),
@@ -180,8 +188,8 @@ function drawWelcome(doc: Document, root: HTMLElement, deps: WelcomeDeps, chosen
         lightUp(2);
       }, DEMO_STEP_MS),
       setTimeout(() => {
-        overlay?.cleared(1, 16_000);
-        demoNote.textContent = 'That was the quick version. A real one takes about that long.';
+        overlay?.cleared(1, 12_000);
+        say('That was the quick version. A real one usually takes ten to fifteen seconds.');
         lightUp(3);
       }, DEMO_STEP_MS * 2),
       setTimeout(() => {
@@ -305,7 +313,7 @@ function drawWelcome(doc: Document, root: HTMLElement, deps: WelcomeDeps, chosen
           ),
           ...(coverMode || settings.inFullScreen === 'refresh' ? [] : [el(doc, 'li', {}, "In full screen it doesn't refresh, because that would drop you out of it. The ad is muted and covered until it ends, and you can still press Skip. Settings can change that.")]),
           el(doc, 'li', {}, "It works on YouTube's video pages, and it never phones home."),
-          el(doc, 'li', {}, 'This browser keeps your settings, your numbers and a log of your last 100 ads: when each one came and why one was only covered. An open tab remembers which video is on and where you were.'),
+          el(doc, 'li', {}, 'This browser keeps your settings, your numbers and a history of your last 100 ads: when each one came, how long it was, what happened to it, and why one was only covered. An open tab remembers which video is on and where you were.'),
           el(doc, 'li', {}, "YouTube says ad blocking goes against its terms. We don't know if it counts this. We have nothing to do with YouTube or Google."),
           el(doc, 'li', {}, 'Something off? In Settings, under About & Privacy, "Report a problem" copies a report you can post on our GitHub page.'),
         ),

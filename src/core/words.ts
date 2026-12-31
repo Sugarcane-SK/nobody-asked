@@ -7,6 +7,9 @@ const PLACES = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'sev
 /** (Never an exponent: a log can hold any number.) */
 export const inWords = (n: number): string => SMALL[n] ?? n.toLocaleString('en', { useGrouping: false });
 
+/** How to write the numbers of one sentence: all in words, or all in figures once one of them is too big for a word. */
+export const alike = (...all: number[]): ((n: number) => string) => (all.some((n) => SMALL[n] === undefined) ? (n) => n.toLocaleString('en', { useGrouping: false }) : inWords);
+
 export const refreshes = (n: number): string => `${inWords(n)} ${n === 1 ? 'refresh' : 'refreshes'}`;
 
 /** "third", "14th", "22nd". */

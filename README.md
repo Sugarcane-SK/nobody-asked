@@ -10,7 +10,7 @@ You know the move. You've been doing it by hand.
 
 Rather not have the page refreshed? Choose "Mute and cover" in Settings. The ad stays silent and hidden until it ends.
 
-- **Runs in** Chrome 110 or newer, and in Firefox 140 or newer, on a computer. In Firefox we've only tried it on pretend ads.
+- **Runs in** Chrome 110 or newer, and in Firefox 142 or newer, on a computer. In Firefox we've only tried it on pretend ads.
 - **Asks for** one permission, and runs on www.youtube.com only.
 - **Speaks** English only, with one optional set of jokes in Hinglish.
 - **Sends** nothing by itself. There's no account and no tracking. The share buttons open another site, and only when you press one.
@@ -36,7 +36,7 @@ You don't need a GitHub account for this, or any other. Get the zip for your bro
 2. Open `chrome://extensions`, and switch on "Developer mode" at the top right.
 3. Press "Load unpacked", and pick the folder you just unzipped. Leave that folder where it is from now on.
 
-**In Firefox**, 140 or newer
+**In Firefox**, 142 or newer
 
 1. Move the zip somewhere you'll keep. There's no need to unzip it.
 2. Open `about:debugging`, and choose "This Firefox".
@@ -64,7 +64,7 @@ These are one person's real ads, in an ordinary Chrome, from 20 to 28 December 2
 
 It spares you the ad, not the wait. Three times it took longer than the ad would have.
 
-**This version, 0.17.3, deals with ads exactly as 0.17.1 did, and 0.17.1 has met three of them.** All three played before a video, and all three went after two refreshes, with the video back in about 10 seconds. Earlier that night, a version just before it was seen dodging ads in the middle of a video too, but in a private window, where nothing is counted. [All the numbers](docs/measurements.md) are here, along with what we haven't measured.
+**This version, 0.17.4, is new, and we have no numbers for it yet.** It refreshes ads in the same way as 0.17.1 did, and 0.17.1 has met three of them. All three played before a video, and all three went after two refreshes, with the video back in about 10 seconds. Earlier that night, a version just before it was seen dodging ads in the middle of a video too, but in a private window, where nothing is counted. [All the numbers](docs/measurements.md) are here, along with what we haven't measured.
 
 You also get a receipt.
 

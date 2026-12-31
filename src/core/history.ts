@@ -6,7 +6,7 @@
 import { BECAUSE, COVER_WORDS, type CoverReason } from './cover-reason';
 import type { AdKind } from './state-machine';
 import { isStoredTime, spokenTime } from './stats';
-import { capital, inWords, refreshes } from './words';
+import { alike, capital, inWords, refreshes } from './words';
 
 export type Outcome =
   | 'cleared'
@@ -177,7 +177,7 @@ function median(values: number[]): number | null {
 
 /**
  * A row marked `again` is the return of an ad already logged: fold it into the nearest earlier row that
- * was dodged or timed out, within five minutes. It may have played before the video and come back a moment into it; only an
+ * was dodged or timed out, no more than five minutes before this one began (it can have fought for longer than that itself). It may have played before the video and come back a moment into it; only an
  * ad after the end is never the same one as an ad before it, which is how the engine tells them apart too. (Another tab may have logged a row in between.) If that first part is no
  * longer in the history, the return is left out: it is not a new ad either. The later outcome wins.
  */
@@ -188,10 +188,12 @@ export function asAds(history: readonly EpisodeRecord[]): EpisodeRecord[] {
       ads.push(e);
       continue;
     }
+    // where only the end is known, it may have begun a minute earlier for every refresh
+    const began = e.at - (e.durationMs ?? e.reloads * 60_000);
     let i = ads.length - 1;
     while (i >= 0) {
       const p = ads[i] as EpisodeRecord;
-      if ((p.kind === 'post') === (e.kind === 'post') && (p.outcome === 'cleared' || p.outcome === 'timed-out') && e.at - p.at <= 300_000) break;
+      if ((p.kind === 'post') === (e.kind === 'post') && (p.outcome === 'cleared' || p.outcome === 'timed-out') && began - p.at <= 300_000) break;
       i -= 1;
     }
     const prev = ads[i];
@@ -276,10 +278,11 @@ export function summaryText(summary: Summary, version: string): string {
   const parts = [`Nobody Asked ${version} met ${inWords(episodes)} ${episodes === 1 ? 'ad' : 'ads'}${when}, on ${from}.`];
 
   const all = cleared === attempts;
+  const num = alike(attempts, cleared);
   if (attempts === summary.cutShort) parts.push("It hasn't dodged any.");
   else if (all) parts.push(attempts === 1 ? 'It tried to dodge one and got rid of it.' : `It tried to dodge ${inWords(attempts)} and got rid of them all.`);
   else if (attempts === 1) parts.push("It tried to dodge one, and it didn't work.");
-  else parts.push(`It tried to dodge ${inWords(attempts)} and got rid of ${cleared === 0 ? 'none' : `${inWords(cleared)}, which is ${Math.round((cleared / attempts) * 100)}%`}.`);
+  else parts.push(`It tried to dodge ${num(attempts)} and got rid of ${cleared === 0 ? 'none' : `${num(cleared)}, which is ${Math.round((cleared / attempts) * 100)}%`}.`);
   const usually = summary.medianSeconds === null ? '' : spokenTime(summary.medianSeconds);
   if (cleared === 1) parts.push(`That took ${refreshes(summary.avgRefreshes ?? 0)}${usually === '' ? '' : ` and ${usually}`}.`);
   else if (cleared > 1) {

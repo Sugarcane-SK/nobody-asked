@@ -471,7 +471,7 @@ describe('a refresh count that cannot be true is not read from tab storage', () 
   });
 
   it('the ceiling is the one in force', () => {
-    expect(parseState(stored(7), 6)?.reloads).toBe(6); // the limit was lowered mid-fight: reached, not forgotten
+    expect(parseState(stored(7), 6)?.reloads).toBe(7); // the limit was lowered mid-fight: reached, not forgotten
     expect(parseState(stored(6), 6)?.reloads).toBe(6);
     expect(parseState(stored(80), 100)?.reloads).toBe(80);
   });

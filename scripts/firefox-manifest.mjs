@@ -5,7 +5,7 @@
 //   1. Firefox does not support background.service_worker; it runs background.scripts as an
 //      event page. https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/manifest.json/background
 //   2. A Manifest V3 add-on needs its own id, and from Firefox 140 states what data it collects
-//      ("none" here). https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/manifest.json/browser_specific_settings
+//      ("none" here; Firefox for Android reads that from 142 on, which is what Mozilla's own checker asks for). https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/manifest.json/browser_specific_settings
 //      https://extensionworkshop.com/documentation/develop/firefox-builtin-data-consent/
 //   3. Access to the content script's site is shown and granted at install from Firefox 127, so
 //      no host_permissions entry is added.
@@ -15,8 +15,8 @@
 /** Neutral on purpose: an add-on id is visible to the browser, so it names the product only. */
 export const FIREFOX_ADDON_ID = '@nobody-asked';
 
-/** The first desktop Firefox with the built-in "collects no data" declaration. */
-export const FIREFOX_MIN_VERSION = '140.0';
+/** The first Firefox that knows the "collects no data" declaration everywhere. (The long-term Firefox is at 153 by now.) */
+export const FIREFOX_MIN_VERSION = '142.0';
 
 export function firefoxManifest(chromeManifest) {
   const worker = chromeManifest?.background?.service_worker;

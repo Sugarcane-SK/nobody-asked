@@ -6,8 +6,11 @@
 import { parseFlag } from './live';
 import { KEYS, type KeyValueStore } from './storage';
 
-/** `take`: may this ad play? Answered with the time of the press, or null. `back`: nobody used the one taken. */
-export type SkipRequest = { skip: 'take' } | { skip: 'back'; at: number };
+/** `take`: may this ad play? Answered with the time of the press, or null. `used`: it does. `back`: nobody used the one taken. */
+export type SkipRequest = { skip: 'take' } | { skip: 'used' | 'back'; at: number };
+
+/** A page that has taken the press says within about a second what became of it. One that is gone by then can't: the press is put back. */
+export const HELD_MS = 3000;
 
 /** What "Undo" in the popup stores. Not `false`, which says that a page has taken the press and may still give it back. */
 export const UNDONE = 'undone';
@@ -15,13 +18,16 @@ export const UNDONE = 'undone';
 export function parseSkipRequest(raw: unknown): SkipRequest | null {
   const { skip, at } = (raw ?? {}) as { skip?: unknown; at?: unknown };
   if (skip === 'take') return { skip };
-  return skip === 'back' && typeof at === 'number' && Number.isFinite(at) ? { skip, at } : null;
+  return (skip === 'back' || skip === 'used') && typeof at === 'number' && Number.isFinite(at) ? { skip, at } : null;
 }
 
-export function createSkipDesk(store: Pick<KeyValueStore, 'get' | 'set'>, now: () => number = Date.now): (request: SkipRequest) => Promise<number | null> {
+export function createSkipDesk(store: Pick<KeyValueStore, 'get' | 'set'>, now: () => number = Date.now, later: (fn: () => void, ms: number) => unknown = setTimeout): (request: SkipRequest) => Promise<number | null> {
   let queue: Promise<unknown> = Promise.resolve();
+  let taken: number | null = null; // the press nobody has said anything about yet
   const serve = async (request: SkipRequest): Promise<number | null> => {
     const pressed = (await store.get([KEYS.skipNext]))[KEYS.skipNext];
+    if (request.skip !== 'take' && taken === request.at) taken = null;
+    if (request.skip === 'used') return null;
     if (request.skip === 'back') {
       // only where it was taken: neither over a newer press nor after an "Undo"
       if (pressed === false) await store.set({ [KEYS.skipNext]: request.at });
@@ -29,12 +35,18 @@ export function createSkipDesk(store: Pick<KeyValueStore, 'get' | 'set'>, now: (
     }
     if (!parseFlag(pressed, now())) return null;
     await store.set({ [KEYS.skipNext]: false }); // put away first: should this fail, nobody gets it
-    return pressed as number;
+    taken = pressed as number;
+    return taken;
   };
   // one at a time, in the order they came, also after one that failed
-  return (request) => {
+  const ask = (request: SkipRequest): Promise<number | null> => {
     const turn = queue.then(() => serve(request));
     queue = turn.catch(() => {});
     return turn;
+  };
+  return async (request) => {
+    const at = await ask(request);
+    if (request.skip === 'take' && at !== null) later(() => { if (taken === at) void ask({ skip: 'back', at }).catch(() => {}); }, HELD_MS);
+    return at;
   };
 }

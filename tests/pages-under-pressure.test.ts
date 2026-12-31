@@ -216,7 +216,9 @@ describe('two pages, slow storage', () => {
     expect($(id === 'reset-stats' ? 'stat-dodged' : 'hist-episodes').textContent).toBe('1');
     expect($(id === 'reset-stats' ? 'stats-filled' : 'history-filled').hidden).toBe(false);
   });
-  it('a change that failed, but went along with the next one, is shown as it is stored', async () => {
+  // (Until 0.17.4 the next change wrote the failed one too, with everything else this page thought was set: that is how two
+  // tabs could undo each other's changes. Now a change writes itself only.)
+  it('a change that failed is put back, and the next one is saved without it', async () => {
     const { store, inner, how } = slow({});
     await options(store);
     how.ms = 30;
@@ -225,8 +227,9 @@ describe('two pages, slow storage', () => {
     choose('sound');
     await vi.waitFor(() => expect($('status').textContent).toContain("didn't save"));
     await settled();
-    expect(inner.data[KEYS.settings]).toMatchObject({ enabled: false, sound: true });
-    expect($<HTMLInputElement>('enabled').checked).toBe(false);
+    expect(inner.data[KEYS.settings]).toMatchObject({ enabled: true, sound: true });
+    expect($<HTMLInputElement>('enabled').checked).toBe(true);
+    expect($<HTMLInputElement>('sound').checked).toBe(true);
   });
   it('the picture and the words in a post say the same, also when an ad is dodged in between', async () => {
     const store = memoryStore({ [KEYS.stats]: stats });

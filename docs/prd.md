@@ -2,7 +2,7 @@
 
 What Nobody Asked is meant to do, how we know whether it does, and what it will never do.
 
-Up to date for version 0.17.3, on 29 December 2026. The first edition was put together after the fact, for 0.16.0, from the decisions and the code, and tidied for reading. Where an old plan and the code disagreed, the code won.
+Up to date for version 0.17.4, on 31 December 2026. The first edition was put together after the fact, for 0.16.0, from the decisions and the code, and tidied for reading. Where an old plan and the code disagreed, the code won.
 
 ## The problem
 
@@ -40,7 +40,7 @@ The first three are the owner's own words, tidied up, and so is the one about pr
 
 | Goal | How we'd know | Today |
 |---|---|---|
-| You don't hear or see the ad | Muted and covered the moment it's spotted | Four real ads were muted within a tenth of a second. The refreshed page can let out a first moment of sound |
+| You don't hear or see the ad | Muted and covered the moment it's spotted | Four real ads were muted within a tenth of a second. The refreshed page stays silent until the video plays |
 | The ad goes away | The log of real ads | 46 of the 47 ads it refreshed, for one person |
 | You're back where you were | How far off the video lands | Within a second on the real ads we've checked in the middle of a video, and there are few of those |
 | It works for others | Reports from other people | Tested on a Mac, in Chrome. No written reports about ads by 29 December, good or bad. One about installing: an AI sent somebody to the wrong folder |
@@ -66,7 +66,7 @@ The first three are the owner's own words, tidied up, and so is the one about pr
 | Dodge ads in a private window if your browser allows it, and never count them | Working. Real ones have been seen going there |
 | Keep your numbers right when several tabs save at once, and keep cleared what you clear | Tested in a real Edge and a real Firefox, with pretend ads |
 | Install the way anybody would guess | Tried with the real zips, in Edge and Firefox. An update keeps your numbers in both, if you follow the guide |
-| Run in Chrome and in Firefox 140 or newer | Working in Chrome. Tested in a real Firefox, with a pretend ad |
+| Run in Chrome and in Firefox 142 or newer | Working in Chrome. Tested in a real Firefox, with a pretend ad |
 | Offer six sets of jokes, and let you write your own or load them from a file | Working. "Save pack" stays in view while you write |
 | Show your numbers, and a picture of them to share | Working. Until the first dodge there's a sample, and it says so (not in "Mute and cover", where nothing is ever dodged) |
 | Make it easy to tell us that something broke | Tested. One button copies a report, and another opens the page to post it on. Nobody had by 29 December |

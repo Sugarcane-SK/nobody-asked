@@ -898,6 +898,7 @@ describe('options page: the two ways of dealing with an ad', () => {
     expect(radio('fs-cover').closest('[hidden]:not(section)')).toBeNull();
     toggle('mode-cover', true);
     expect(radio('fs-cover').closest('[hidden]:not(section)')).not.toBeNull();
+    await vi.waitFor(() => expect(store.data[KEYS.settings]).toMatchObject({ mode: 'cover' })); // (one's own change comes first)
     await store.set({ [KEYS.settings]: { enabled: true, mode: 'refresh', inFullScreen: 'refresh' } });
     expect(radio('fs-refresh').checked).toBe(true);
     expect(radio('fs-refresh').closest('[hidden]:not(section)')).toBeNull();

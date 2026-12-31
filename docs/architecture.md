@@ -103,9 +103,8 @@ The content script restarts on every hard reload, so the state must be read back
 - **The page shares the tab's storage.** It can read the working notes and change them. A page that rewrote `reloads` to 0 would pass the range check.
 - **Known gaps left open:**
   - The `t=` in the address can be up to a minute behind the video.
-  - There's a first moment of sound after a reload.
   - In Shorts an ad can only be covered, and we've never seen a real one there.
-  - In a live stream watched from behind, an ad is only covered.
+  - In a live stream watched from behind, an ad is only covered. Whether it's a stream at all is read from YouTube's own markup, so a renamed class would hide that too.
 - **The evidence is thin.** All the numbers come from one person. The real-page check uses a pretend ad. The reviewers so far were AI models.
 
 ## What this taught us
