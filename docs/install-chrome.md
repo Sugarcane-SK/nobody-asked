@@ -25,7 +25,7 @@ Install (a few minutes)
 3. In Chrome, type  chrome://extensions  in the address bar and press Enter.
 4. Switch on "Developer mode", at the top right.
 5. Click "Load unpacked". Click once on the folder you unzipped, and press "Select Folder" ("Select" on a Mac). If you went into the folder, Windows shows you only one called "icons", because that window leaves out files. That's fine. Leave "icons" alone and press the button.
-6. Click the puzzle-piece icon next to the address bar, and pin "Nobody Asked". (Its full name is longer: "Nobody Asked: ad dodger for YouTube™".)
+6. Click the puzzle-piece icon next to the address bar, and pin "Nobody Asked". (Its full name is longer: "Nobody Asked: Ad Dodger for YouTube™".)
 
 If Chrome says the manifest file is missing, it was another folder. It's the one with HOW-TO-INSTALL.txt in it. If you find that file among your own things, unzip again into a new folder, and use that.
 

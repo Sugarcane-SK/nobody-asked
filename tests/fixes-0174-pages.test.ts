@@ -129,6 +129,7 @@ describe('the history in sentences', () => {
   it('writes its numbers one way, and leaves no ad out', () => {
     expect(main(log(8, 2, 10))).toContain('It tried to dodge 20. It got rid of 8, and 2 were cut short. Nothing came of the other 10.');
     expect(main(log(4, 1, 1))).toContain('It tried to dodge six. It got rid of four, and one was cut short. Nothing came of the other one.');
+    expect(main(log(9, 1, 1))).toContain('It tried to dodge 11. It got rid of 9, and one was cut short. Nothing came of the other one.');
     expect(main(log(4, 2, 0))).not.toContain('Nothing came of');
     expect(main(log(8, 0, 4))).toContain('It tried to dodge 12 and got rid of 8.');
     expect(summaryText(summarize(log(8, 0, 4)), '9')).toContain('It tried to dodge 12 and got rid of 8, which is 67%.');

@@ -36,7 +36,7 @@ Many ads can be skipped by hand after 5 seconds. The log doesn't say which. So n
 
 ## This version
 
-**0.17.4 is new, and hasn't met a real ad in an ordinary browser yet.** It waits and refreshes as before. What's different is the sound after a refresh, live streams, and how some rare cases are counted.
+**0.17.4 is new, and hasn't met a real ad in an ordinary browser yet.** 0.17.5 is the same but for a few capitals. It waits and refreshes as before. What's different is the sound after a refresh, live streams, and how some rare cases are counted.
 
 On 31 December we tried it signed out, in a hidden Edge, on real YouTube pages with a pretend ad. After the refresh the video was silent until it played, and had its sound back within about 0.15 seconds. On a real live stream, a refresh at the live point landed there again. From half an hour behind, the ad was covered and the page stayed where it was. That's one try each.
 

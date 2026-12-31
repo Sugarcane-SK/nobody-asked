@@ -2,6 +2,10 @@
 
 The newest is at the top. Everything before 0.16.0 was private: one person used it, and it changed several times a day. It's here for anyone who enjoys watching a thing go wrong in small steps. The longer story is in [docs/story.md](docs/story.md).
 
+## 0.17.5, 31 December 2026
+
+Capitals. The full name is "Nobody Asked: Ad Dodger for YouTube™" now, one joke in "No Mercy" starts and ends like a sentence, and a long history no longer says "1 was cut short", like a counter. Nothing has changed in how it deals with an ad, so if you have 0.17.4, there's no hurry.
+
 ## 0.17.4, 31 December 2026
 
 Nobody reported anything this time. We ran every check we have, asked three AI reviewers to break it, and then went through the list of small faults we'd been living with. We found about thirty, most of them rare, and mended what we could.

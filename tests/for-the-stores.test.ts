@@ -7,7 +7,7 @@ const text = (f: string): string => readFileSync(f, 'utf8').replace(/\s+/g, ' ')
 
 describe('the name and the short text', () => {
   it('the name says what it does, with "for YouTube™" as Google asks, in 50 characters (Firefox) and 75 (Chrome)', () => {
-    expect(manifest['name']).toBe('Nobody Asked: ad dodger for YouTube™');
+    expect(manifest['name']).toBe('Nobody Asked: Ad Dodger for YouTube™');
     expect(String(manifest['name']).length).toBeLessThanOrEqual(50);
   });
   it('the short name and the title of the button stay Nobody Asked', () => {

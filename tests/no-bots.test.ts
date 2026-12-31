@@ -33,6 +33,19 @@ describe('no bots', () => {
     expect(lines.filter((l) => !FINE.has(l) && tell(l) !== '').map((l) => `${l} (${tell(l)})`)).toEqual([]);
   });
 
+  // Owner, 31 December 2026: "ensure there's no bot language and sentences start with caps"
+  it('and every joke starts with a capital and ends like a sentence', () => {
+    const lines = BUILT_IN_PACKS.flatMap(({ pack }) => [...pack.spotted.flatMap((t) => t.lines), ...pack.checking, ...pack.cleared, ...pack.gaveUp]);
+    const small = lines.filter((l) => l.split(/(?<=[.?!])\s+/).some((s) => /^["'(]*[a-z]/.test(s)));
+    expect(small).toEqual([]);
+    expect(lines.filter((l) => !/[.?!]["')]*$/.test(l))).toEqual([]);
+  });
+  it('and so does the name, on both sides of its colon', () => {
+    const { name, short_name, description } = JSON.parse(readFileSync('manifest.json', 'utf8')) as Record<string, string>;
+    expect(name).toBe('Nobody Asked: Ad Dodger for YouTube™');
+    for (const text of [short_name, description]) for (const s of (text as string).split(/(?<=[.?!])\s+/)) expect(s).toMatch(/^[A-Z]/);
+  });
+
   it('in the sentences the source can show', () => {
     const files = (dir: string): string[] => readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? files(join(dir, f)) : f.endsWith('.ts') ? [join(dir, f)] : []));
     const found: string[] = [];

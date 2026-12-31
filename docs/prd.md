@@ -2,7 +2,7 @@
 
 What Nobody Asked is meant to do, how we know whether it does, and what it will never do.
 
-Up to date for version 0.17.4, on 31 December 2026. The first edition was put together after the fact, for 0.16.0, from the decisions and the code, and tidied for reading. Where an old plan and the code disagreed, the code won.
+Up to date for version 0.17.5, on 31 December 2026. The first edition was put together after the fact, for 0.16.0, from the decisions and the code, and tidied for reading. Where an old plan and the code disagreed, the code won.
 
 ## The problem
 

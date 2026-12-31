@@ -64,7 +64,7 @@ These are one person's real ads, in an ordinary Chrome, from 20 to 28 December 2
 
 It spares you the ad, not the wait. Three times it took longer than the ad would have.
 
-**This version, 0.17.4, is new, and we have no numbers for it yet.** It refreshes ads in the same way as 0.17.1 did, and 0.17.1 has met three of them. All three played before a video, and all three went after two refreshes, with the video back in about 10 seconds. Earlier that night, a version just before it was seen dodging ads in the middle of a video too, but in a private window, where nothing is counted. [All the numbers](docs/measurements.md) are here, along with what we haven't measured.
+**This version, 0.17.5, deals with ads exactly as 0.17.4 did. Both are new, and we have no numbers for them yet.** They refresh ads in the same way as 0.17.1 did, and 0.17.1 has met three of them. All three played before a video, and all three went after two refreshes, with the video back in about 10 seconds. Earlier that night, a version just before it was seen dodging ads in the middle of a video too, but in a private window, where nothing is counted. [All the numbers](docs/measurements.md) are here, along with what we haven't measured.
 
 You also get a receipt.
 

@@ -343,7 +343,7 @@ export const EDGY_PACK: RoastPack = {
     {
       from: 0,
       lines: [
-        'who tf even cares',
+        'Who tf even cares.',
         'Nobody asked. Fr.',
         'This ad is mid. Next.',
         'Not this again.',

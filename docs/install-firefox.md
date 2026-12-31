@@ -24,7 +24,7 @@ Install (a few minutes)
 2. In Firefox, type  about:debugging  in the address bar and press Enter.
 3. Click "This Firefox", on the left.
 4. Click "Load Temporary Add-on", and choose the zip. (Did you unzip it already? Then open the folder that made, and choose the file "manifest.json".)
-5. Click the puzzle-piece icon next to the address bar, then the cog next to "Nobody Asked", and choose "Pin to Toolbar". (Its full name is longer: "Nobody Asked: ad dodger for YouTube™".)
+5. Click the puzzle-piece icon next to the address bar, then the cog next to "Nobody Asked", and choose "Pin to Toolbar". (Its full name is longer: "Nobody Asked: Ad Dodger for YouTube™".)
 
 A welcome page opens by itself. Press "Play the demo" to see what it looks like.
 
