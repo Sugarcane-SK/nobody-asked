@@ -403,13 +403,11 @@ describe('the share cards with a long roast', () => {
 describe('a very small player', () => {
   // jsdom has no layout: this only keeps the rule from being lost. That every joke fits was measured in a real browser
   //.
-  it('has its own, smaller sizes on the cover, and only there', () => {
+  it('has its own, smaller sizes', () => {
     const css = readFileSync('src/content/overlay.ts', 'utf8');
-    const small = /@container \(max-width: 395px\) \{\n([\s\S]*?)\n\}/.exec(css)?.[1] ?? '';
-    expect(small).toMatch(/\.wrap\.cover \.line \{[^}]*font-size/);
-    expect(small).toMatch(/\.wrap\.cover \.meta \{[^}]*margin-top/);
-    for (const rule of small.split('\n')) expect(rule).toContain('.wrap.cover ');
-    for (const px of small.matchAll(/(\d+)px/g)) expect(Number(px[1])).toBeGreaterThan(0);
+    // since 0.17.6 the letters shrink with the player instead of at one width, and combinations/cover.mjs measures every size
+    expect(css).toMatch(/\.wrap\.cover \.card\[data-long\] \.line \{ font-size: clamp\(11px, /);
+    expect(css).toMatch(/@container \(max-width: 395px\) or \(max-height: 225px\) \{\n[^@]*\.meta \{ font-size: 11px/);
   });
 });
 

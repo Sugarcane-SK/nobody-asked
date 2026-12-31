@@ -42,9 +42,10 @@ import { firefoxManifest } from './firefox-manifest.mjs';
  * Raised to 119,000 on 2026-12-27 (0.16.4): an ad asks the background script whether the press of "let the next ad play" is its own. About 1 KB.
  * Raised to 128,500 on 2026-12-31 (0.17.4): every fault of the full check and every known leftover that could be mended:
  * real live streams, an ad that comes back, the limit, silence after a refresh, K on the cover. About 9 KB, a third of it comments on why.
+ * Raised to 131,200 on 2026-12-31 (0.17.6): the cover's four rows, its smallest sizes, and room beside the Skip button. About 3 KB.
  * It is still left unminified so it can be read. Raise it again only with a reason written here.
  */
-const CONTENT_BUDGET_BYTES = 128_500;
+const CONTENT_BUDGET_BYTES = 131_200;
 const BUNDLES = ['content', 'options', 'welcome', 'popup', 'background', 'theme'];
 
 const run = (args) => spawnSync(process.execPath, args, { stdio: 'inherit' }).status === 0;

@@ -2,6 +2,18 @@
 
 The newest is at the top. Everything before 0.16.0 was private: one person used it, and it changed several times a day. It's here for anyone who enjoys watching a thing go wrong in small steps. The longer story is in [docs/story.md](docs/story.md).
 
+## 0.17.6, 31 December 2026
+
+The cover on small players. Our outside AI reviewer sent two pictures: a long joke of one's own took away "Press K to start it" at 300 pixels wide, and at 396 the button's edge ran through the words above it. So we measured the cover at every size, with every message, and found more of the same.
+
+- **The logo, the joke, the message and the button each have a row of their own now,** so none of them can lie on another. On wide, low players the message used to touch the button, even with our own jokes.
+- **"It's paused, so it waits. Press K to start it." always stays.** On the very smallest players it's the joke that gets cut short.
+- **YouTube's Skip button no longer cuts through the words.** On players up to about 700 pixels wide it could. They now step aside for it.
+- **The joke is in the middle.** It sat to the left whenever the message under it was the wider of the two.
+- The slip that says "Did that work?" fits a very small player, whatever's written on it.
+
+Nothing has changed in how it deals with an ad. If you watch in a large player, you won't notice a thing.
+
 ## 0.17.5, 31 December 2026
 
 Capitals. The full name is "Nobody Asked: Ad Dodger for YouTube™" now, one joke in "No Mercy" starts and ends like a sentence, and a long history no longer says "1 was cut short", like a counter. Nothing has changed in how it deals with an ad, so if you have 0.17.4, there's no hurry.

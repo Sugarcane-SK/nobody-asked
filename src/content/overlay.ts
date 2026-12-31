@@ -19,6 +19,8 @@ import { findPlayer } from './detector';
 
 /** A line longer than this needs the smallest letters on a very small player. */
 const LONG_LINE = 70;
+/** Our words don't go into less than this beside the Skip button (px). */
+const LEAST_ROOM = 180;
 
 /** What the cover says under the roast while a refresh is on its way. */
 const coverMeta = (reloads: number): string => `${reloads > 0 ? `${capital(ordinal(reloads + 1))} go. ` : ''}It'll refresh in a moment.`;
@@ -32,16 +34,26 @@ export const HOST_ID = 'nobody-asked-overlay';
 // "checking" and "dodged" stay as long as they take to read; a cover stays until it is lifted
 
 const CSS = `
-:host { all: initial; }
+:host { all: initial; container-type: size; }
 .wrap {
-  position: absolute; inset: 0; display: flex; justify-content: center; align-items: center;
-  container-type: size; color: #fff;
+  position: absolute; inset: 0; display: flex; justify-content: center;
+  color: #fff;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   opacity: 0; visibility: hidden; transition: opacity 0.2s ease, visibility 0.2s;
   pointer-events: none;
 }
 .wrap.on { opacity: 1; visibility: visible; }
-.wrap.cover { background: #08080c; pointer-events: auto; transition: none; }
+/* Four rows: logo, joke, message, button. Each has a place of its own, so none can lie on another, whatever is written in
+   it (they did, 2026-12-31: combinations/cover.mjs). The outer two are equally tall while there is room: the joke is in the middle. */
+.wrap.cover {
+  display: grid; grid-template: minmax(min-content, 1fr) auto auto minmax(min-content, 1fr) / 100%; justify-items: center;
+  box-sizing: border-box; padding: clamp(5px, 5cqh, 52px) 0; background: #08080c; pointer-events: auto; transition: none;
+}
+.wrap.cover[data-skip='right'] { padding-right: var(--beside); }
+.wrap.cover[data-skip='left'] { padding-left: var(--beside); }
+/* our own button stays in the middle, unless Skip would lie on it */
+.wrap[data-skip='right']:not([data-press]) button { position: relative; left: calc(var(--beside) / 2); }
+.wrap[data-skip='left']:not([data-press]) button { position: relative; right: calc(var(--beside) / 2); }
 .wrap.toast { align-items: flex-start; }
 /* the "n." mark, drawn with boxes: a picture would need a web address in this file, and the
    privacy test allows none here. 1em is the mark's own width. */
@@ -54,7 +66,7 @@ const CSS = `
 
 /* cover: whose screen this is (top left), the line (middle), the way out (bottom) */
 .brand {
-  position: absolute; top: clamp(10px, 5cqh, 52px); left: clamp(12px, 3.4cqw, 60px);
+  grid-row: 1; place-self: start; margin-left: clamp(12px, 3.4cqw, 60px);
   display: flex; align-items: center; gap: 0.55em;
   font-size: clamp(13px, 1.9cqw, 30px); font-weight: 800; letter-spacing: -0.02em;
 }
@@ -63,13 +75,16 @@ const CSS = `
 .stop { color: #ff5a69; }
 .wrap.toast .brand { display: none; }
 .card { box-sizing: border-box; max-width: 86%; text-align: center; }
+.wrap.cover .card { display: contents; }
+.wrap.cover .line { max-width: min(17em, 92%); }
+.wrap.cover .meta { max-width: 92%; }
 .card > .mark { display: none; }
 .line {
-  max-width: 17em; font-size: clamp(20px, min(5cqw, 9cqh), 76px); font-weight: 800; line-height: 1.08;
+  grid-row: 2; max-width: 17em; font-size: clamp(12px, min(5cqw - 0.05 * var(--beside, 0px), 9cqh), 76px); font-weight: 800; line-height: 1.08;
   letter-spacing: -0.025em; text-wrap: balance; overflow-wrap: anywhere;
 }
 .meta {
-  margin-top: 1em; color: #b9b9c8; text-wrap: balance;
+  grid-row: 3; margin-top: min(1em, 4cqh); color: #b9b9c8; text-wrap: balance;
   font: clamp(12px, 1.8cqw, 27px) / 1.3 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 .meta::before {
@@ -80,20 +95,20 @@ const CSS = `
 .card[data-state='ok'] .meta::before { background: #34c77b; }
 @keyframes pulse { 50% { opacity: 0.35; } }
 
-/* a very small player: the smallest sizes above no longer fit between the logo and the button */
-@container (max-width: 395px) {
-  .wrap.cover .card { max-width: 94%; margin-bottom: 18px; }
-  .wrap.cover .line { font-size: clamp(14px, 5.2cqw, 20px); }
-  .wrap.cover .meta { margin-top: 0.5em; font-size: 11px; line-height: 1.15; }
+/* a small player: a long joke gets smaller letters, then the logo's place, and last of all it is cut short. The message stays. */
+.wrap.cover .card[data-long] .line { font-size: clamp(11px, min(5cqw - 0.05 * var(--beside, 0px), 9cqh, 10cqh - 5px), 76px); }
+@container (max-width: 395px) or (max-height: 225px) {
+  .line { letter-spacing: -0.01em; }
+  .meta { font-size: 11px; line-height: 1.15; }
 }
-@container (max-width: 300px) { .wrap.cover button { bottom: 6px; } }
-/* a long line there takes the logo's place too */
-@container (max-width: 395px) {
-  .wrap.cover .card[data-long] .line { font-size: clamp(11px, 4.4cqw, 16px); line-height: 1.12; letter-spacing: -0.01em; }
-  .wrap.cover:has(.card[data-long]) .brand { display: none; }
+@container (max-width: 395px) or (max-height: 245px) { .wrap.cover:has([data-long]) .brand { display: none; } }
+@container (max-height: 180px) {
+  .wrap.cover button { min-height: 28px; height: 28px; }
+  .line { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; padding-bottom: 0.15em; }
 }
-/* and on the smallest the small print goes (a screen reader has heard it) */
-@container (max-width: 300px) { .wrap.cover .card[data-long] .meta { display: none; } }
+@container (max-height: 205px) { .wrap[data-skip] .brand { display: none; } }
+@container (max-height: 160px) { .brand { display: none; } .line { -webkit-line-clamp: 4; } }
+@container (max-height: 142px) { .line { -webkit-line-clamp: 3; } }
 
 /* toast: a slip from the same sender. Mark on the left, line and figures beside it. */
 .wrap.toast .card {
@@ -105,11 +120,16 @@ const CSS = `
 }
 .wrap.toast.on .card { transform: none; }
 .wrap.toast .card > .mark { display: block; grid-row: 1 / span 2; font-size: 2.3em; }
-.wrap.toast .line { grid-column: 2; font-size: 1em; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; }
-.wrap.toast .meta { grid-column: 2; margin-top: 0.3em; font-size: max(12px, 0.66em); }
+.wrap.toast .line { grid-area: 1 / 2; font-size: 1em; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; }
+.wrap.toast .meta { grid-area: 2 / 2; margin-top: 0.3em; font-size: max(12px, 0.66em); }
+@container (max-width: 320px) or (max-height: 190px) {
+  .wrap.toast .card { max-width: 94%; margin-top: 6px; padding: 0.4em 0.8em 0.4em 0; font-size: 12px; }
+  .wrap.toast .card > .mark { display: none; }
+  .wrap.toast .meta { margin-top: 2px; font-size: 11px; line-height: 1.2; }
+}
 
 button {
-  position: absolute; left: 50%; bottom: clamp(12px, 8cqh, 80px); transform: translateX(-50%);
+  grid-row: 4; align-self: end; margin: 6px 0 clamp(0px, min(3cqh, 10cqh - 16px), 28px);
   box-sizing: border-box; min-height: 36px; height: 2.9em; padding: 0 1.5em;
   font: 600 clamp(13px, 1.7cqw, 24px) / 1 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color: #fff; white-space: nowrap; cursor: pointer;
@@ -200,6 +220,7 @@ export function createOverlay(opts: OverlayOptions): Overlay {
   let voiceTimer: ReturnType<typeof setTimeout> | undefined;
   let toSay = '';
   let skipSaid = false;
+  let roomFor = ''; // the words and the Skip button that room was last made for
   let paused = false; // the cover says so, and names the key
   /**
    * For screen readers. They miss words that arrive together with the box they are in, so the box is put in the page empty
@@ -324,16 +345,60 @@ export function createOverlay(opts: OverlayOptions): Overlay {
     return ms;
   }
 
+  /**
+   * Where the Skip button would cut through our words, they move into the room beside it, on whichever side that is. Our own
+   * button stays where it is, unless Skip would lie on it: somebody may be about to press it.
+   */
+  function makeRoom(box: Parameters<typeof openingPath>[0]): void {
+    const now = `${Object.values(box).join()} ${lineEl.textContent} ${metaEl.textContent}`;
+    if (now === roomFor) return;
+    roomFor = now;
+    noRoom();
+    const from = wrap.getBoundingClientRect();
+    const hit = (what: { getBoundingClientRect?(): DOMRect }): boolean => {
+      const at = what.getBoundingClientRect?.();
+      return at !== undefined && at.right - from.left > box.left - 4 && at.left - from.left < box.left + box.width + 4 && at.bottom - from.top > box.top - 4 && at.top - from.top < box.top + box.height + 4;
+    };
+    const words = [lineEl, metaEl].some((el) => {
+      const range = doc.createRange();
+      range.selectNodeContents(el);
+      return hit(range);
+    });
+    const press = hit(button);
+    if (!words && !press) return;
+    const left = box.left + box.width / 2 < box.frameWidth / 2;
+    const taken = left ? box.left + box.width + 4 : box.frameWidth - box.left + 4;
+    const free = box.frameWidth - taken;
+    if (free < LEAST_ROOM) {
+      // squeezed, the words would be harder to read than with a piece missing; but a press on our button must never be one on Skip
+      if (press && free >= button.offsetWidth + 8) button.style.transform = `translateX(${(left ? taken : -taken) / 2}px)`;
+      return;
+    }
+    wrap.dataset['skip'] = left ? 'left' : 'right';
+    wrap.toggleAttribute('data-press', press);
+    wrap.style.setProperty('--beside', `${taken}px`);
+  }
+
+  function noRoom(): void {
+    delete wrap.dataset['skip'];
+    wrap.removeAttribute('data-press');
+    wrap.style.removeProperty('--beside');
+    button.style.transform = '';
+  }
+
   function setOpening(box: Parameters<typeof openingPath>[0] | null): void {
     if (host === null) return;
     if (box === null || mode !== 'cover') {
       delete wrap.dataset['opening'];
       delete wrap.dataset['shape'];
       wrap.style.removeProperty('clip-path');
+      noRoom();
+      roomFor = '';
       return;
     }
     if (!skipSaid) say("The Skip button's there now, if you want it.");
     skipSaid = true;
+    makeRoom(box);
     const key = `${box.left},${box.top},${box.width},${box.height}`;
     const shape = openingPath(box);
     // (kept as written: the browser stores the path in its own spelling)

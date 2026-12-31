@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Nobody Asked: Ad Dodger for YouTube™",
   "short_name": "Nobody Asked",
-  "version": "0.17.5",
+  "version": "0.17.6",
   "description": "Mutes YouTube ads, covers them with a dry joke, then refreshes the page and puts you back where you were. No account, no tracking.",
   "homepage_url": "https://github.com/Sugarcane-SK/nobody-asked",
   "minimum_chrome_version": "110",
